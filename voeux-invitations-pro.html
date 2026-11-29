@@ -741,7 +741,7 @@ function buildEml(type,addrs,attach){
 function readFileB64(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res({name:file.name,type:file.type,b64:String(r.result).split(',')[1]});r.onerror=rej;r.readAsDataURL(file);});}
 function readImage(file,maxW){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,maxW/im.width);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',0.9));};im.onerror=rej;im.src=fr.result;};fr.onerror=rej;fr.readAsDataURL(file);});}
 function lots(list,n){n=+n||0;if(!n||list.length<=n)return [list];const o=[];for(let i=0;i<list.length;i+=n)o.push(list.slice(i,i+n));return o;}
-async function generate(type,test){
+async function generate(type,test,confirmed){
   const p=P();
   if(!p.lienFormulaire){toast('Renseignez d’abord le lien du formulaire (onglet Réglages).',true);return;}
   let att=null;const f=UI.att[type];if(f)att=await readFileB64(f);
@@ -752,8 +752,10 @@ async function generate(type,test){
   const list=eligible(type);const addrs=[...new Set(list.flatMap(i=>emails(i.Email)))];
   if(!addrs.length){toast('Aucun destinataire.',true);return;}
   const groups=lots(addrs,p.tailleLot);
-  if(groups.length>10&&!UI.okLots){UI.okLots=true;toast(groups.length+' fichiers vont être téléchargés. Cliquez encore une fois pour confirmer, ou mettez 0 dans les Réglages pour un seul message.',true);return;}
-  UI.okLots=false;
+  if(groups.length>1&&!confirmed){
+    modal('<h2>Confirmer la préparation de '+groups.length+' messages</h2><div class="warn"><b>Le réglage « Nombre de destinataires par message » est à '+(+p.tailleLot)+'.</b><br>Les '+addrs.length+' adresses vont être réparties en <b>'+groups.length+' messages distincts</b> ('+(+p.tailleLot)+' destinataire(s) au plus chacun), donc <b>'+groups.length+' fichiers</b> à ouvrir et à envoyer un par un.</div><p>Si vous voulez <b>un seul message</b> pour tout le monde, annulez et mettez <b>0</b> dans Réglages.</p><div class="row"><button class="b sec" data-act="close">Annuler, je modifie le réglage</button><button class="b'+(groups.length>10?' red':'')+'" data-act="gen-ok" data-type="'+type+'">Oui, préparer '+groups.length+' messages</button></div>');
+    return;
+  }
   groups.forEach((g,k)=>download(new Blob([buildEml(type,g,att)],{type:'message/rfc822'}),(type==='relance'?'Relance':'Invitation')+'_voeux_'+todayIso()+(groups.length>1?'_lot'+(k+1):'')+'.eml'));
   UI.pending={type,ids:list.map(i=>i.id),n:addrs.length,files:groups.length};render();
 }
@@ -1142,6 +1144,7 @@ document.addEventListener('click',async ev=>{
       case 'save-inv':await saveInvite(t.dataset.id?+t.dataset.id:null);break;
       case 'del-ask':modal('<h2>Supprimer cette personne ?</h2><p>Cette action est définitive.</p><div class="row"><button class="b red" data-act="del-ok" data-id="'+t.dataset.id+'">Oui, supprimer</button><button class="b sec" data-act="close">Non</button></div>');break;
       case 'del-ok':await act([['RemoveRecord','Invites',+t.dataset.id]]);await loadAll();closeModal();render();toast('Personne supprimée');break;
+      case 'gen-ok':closeModal();await generate(t.dataset.type,false,true);break;
       case 'confirm-sent':await confirmSent();break;
       case 'cancel-sent':UI.pending=null;render();break;
       case 'v-accept':await acceptValidate();break;
