@@ -1429,7 +1429,7 @@ document.addEventListener('drop',async ev=>{if(ev.target.id!=='mtext')return;ev.
 
 /* ===================== Cartes de vœux électroniques ===================== */
 UI.cq='';UI.carAll=false;UI.pendingCard=null;
-const CARD_DEF={carteObjet:'Meilleurs vœux 2027',carteTitrePage:'Meilleurs vœux 2027',carteTexte:'{formule}\n\nLa Préfète des Alpes-de-Haute-Provence et l’ensemble des services de l’État vous adressent leurs meilleurs vœux pour 2027.',carteBouton:'Découvrir la carte',carteLien:'',carteAlt:'Carte de vœux 2027 – Préfecture des Alpes-de-Haute-Provence',carteSignature:'La Préfète des Alpes-de-Haute-Provence',carteMode:'indiv',carteImage:''};
+const CARD_DEF={carteObjet:'Meilleurs vœux 2027',carteTitrePage:'Meilleurs vœux 2027',carteTexte:'{formule}\n\nLa Préfète des Alpes-de-Haute-Provence et l’ensemble des services de l’État vous adressent leurs meilleurs vœux pour 2027.',carteBouton:'Découvrir la carte',carteLien:'',carteAlt:'Carte de vœux 2027 – Préfecture des Alpes-de-Haute-Provence',carteSignature:'La Préfète des Alpes-de-Haute-Provence',carteMode:'indiv',carteImage:'',carteLargeur:'800',carteImageUrl:''};
 Object.assign(DEF,CARD_DEF);
 const TITRES=[['vice-presidente?','Vice-Président','Vice-Présidente'],['presidente?','Président','Présidente'],['sous-prefete?','Sous-Préfet','Sous-Préfète'],['prefete?','Préfet','Préfète'],['maire','Maire','Maire'],['deputee?','Député','Députée'],['senateur|senatrice','Sénateur','Sénatrice'],['directeur|directrice','Directeur','Directrice'],['procureure?','Procureur','Procureure'],['recteur|rectrice','Recteur','Rectrice'],['proviseure?','Proviseur','Proviseure'],['colonel','Colonel','Colonel'],['commandant','Commandant','Commandant'],['conseiller|conseillere','Conseiller','Conseillère'],['ambassadeur|ambassadrice','Ambassadeur','Ambassadrice'],['delegue|deleguee','Délégué','Déléguée'],['batonnier|batonniere','Bâtonnier','Bâtonnière'],['juge','Juge','Juge'],['principale?','Principal','Principale'],['general|generale','Général','Général']];
 function civKind(c){c=norm(c);if(/^(mme|madame|mlle)/.test(c))return 'F';if(/^(m|mr|monsieur)/.test(c)&&!c.includes('et'))return 'M';return '';}
@@ -1464,11 +1464,11 @@ function makeZip(files){
 /* Mail de la carte */
 function paras(txt,formule){return s_(txt).replace(/\{formule\}/g,formule).split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);}
 function buildCardMail(formule,forPreview){
-  const p=P(),col=p.couleur||'#000091',cid='carte@voeux',hasImg=!!p.carteImage;
-  const im=hasImg?'<img src="'+(forPreview?p.carteImage:'cid:'+cid)+'" alt="'+esc(p.carteAlt)+'" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0">':'';
+  const p=P(),col=p.couleur||'#000091',cid='carte@voeux',hasImg=!!p.carteImage,W=Math.max(500,Math.min(1000,parseInt(p.carteLargeur)||800)),remote=s_(p.carteImageUrl).trim();
+  const im=hasImg?'<img src="'+(forPreview?p.carteImage:(remote||'cid:'+cid))+'" alt="'+esc(p.carteAlt)+'" width="'+W+'" style="display:block;width:100%;max-width:'+W+'px;height:auto;border:0">':'';
   const imgBlock=hasImg?'<tr><td align="center" style="padding:0">'+(p.carteLien?'<a href="'+esc(p.carteLien)+'" style="text-decoration:none">'+im+'</a>':im)+'</td></tr>':'';
   const ps=paras(p.carteTexte,formule);
-  const html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(p.carteObjet)+'</title></head><body style="margin:0;padding:0;background:#f3f3f3"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f3f3"><tr><td align="center" style="padding:20px 8px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#161616;border-top:6px solid '+col+'">'+
+  const html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+esc(p.carteObjet)+'</title></head><body style="margin:0;padding:0;background:#f3f3f3"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f3f3"><tr><td align="center" style="padding:20px 8px"><table role="presentation" width="'+W+'" cellpadding="0" cellspacing="0" style="width:'+W+'px;max-width:100%;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#161616;border-top:6px solid '+col+'">'+
    imgBlock+
    '<tr><td style="padding:22px 32px 6px;font-size:16px;line-height:1.5">'+ps.map(x=>'<p style="margin:0 0 14px">'+esc(x).replace(/\n/g,'<br>')+'</p>').join('')+'</td></tr>'+
    (p.carteLien?'<tr><td align="center" style="padding:6px 32px 10px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="'+col+'" style="background:'+col+';border-radius:3px"><a href="'+esc(p.carteLien)+'" style="display:inline-block;padding:12px 28px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">'+esc(p.carteBouton)+'</a></td></tr></table></td></tr>'+'<tr><td align="center" style="padding:2px 32px 10px;font-size:11px;color:#666">Si le bouton ne s’affiche pas : <a href="'+esc(p.carteLien)+'" style="color:'+col+'">'+esc(p.carteLien)+'</a></td></tr>':'')+
@@ -1481,7 +1481,7 @@ function buildCardEml(formule,to,bcc,att){
   const alt=mime('multipart/alternative','alt_'+id,[
     'Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n'+wrap76(u8b64(m.text)),
     'Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n'+wrap76(u8b64(m.html))]);
-  let body=alt;const d=dataUri(p.carteImage);
+  let body=alt;const d=s_(p.carteImageUrl).trim()?null:dataUri(p.carteImage);
   if(d){const ext=d.mime.split('/')[1].replace('jpeg','jpg');body=mime('multipart/related','rel_'+id,[alt,'Content-Type: '+d.mime+'; name="carte.'+ext+'"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <carte@voeux>\r\nContent-Disposition: inline; filename="carte.'+ext+'"\r\n\r\n'+wrap76(d.b64)]);}
   if(att){const fn=att.name.replace(/[^\w.\- ]+/g,'_');body=mime('multipart/mixed','mix_'+id,[body,'Content-Type: '+(att.type||'application/octet-stream')+'; name="'+fn+'"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename="'+fn+'"\r\n\r\n'+wrap76(att.b64)]);}
   const head=[];if(p.expediteur)head.push('From: '+p.expediteur);
@@ -1525,9 +1525,9 @@ function rCartes(m){
   const q=norm(UI.cq),LL=L.filter(r=>!q||norm([r.Nom,r.Prenom,r.Fonction,r.Email].join(' ')).includes(q));
   const inp=(k,l,w)=>'<div class="field" style="flex:1 1 '+(w||240)+'px"><label>'+l+'</label><input data-par="'+k+'" value="'+esc(p[k])+'"></div>';
   m.innerHTML='<h1 class="wh">Cartes de vœux électroniques</h1><p class="lead">Envoyez la carte de vœux à des personnalités : une image dans le mail, qui renvoie vers la carte complète sur le site de la préfecture. La liste de destinataires est indépendante de celle des invités aux vœux.</p>'+
-  '<div class="panel"><h2>1. La carte</h2><div class="row" style="align-items:flex-start;margin-top:0"><div style="width:220px">'+(p.carteImage?'<img src="'+p.carteImage+'" alt="" style="width:100%;border:1px solid #ddd"><div class="small muted">'+kb+' Ko'+(kb>350?' — <b style="color:#b34000">lourde : visez moins de 300 Ko</b>':'')+'</div><button class="b sec sm" data-cd="delimg">Retirer</button>':'<div class="muted small" style="border:1px dashed #bbb;padding:30px 10px;text-align:center">Aucune image</div>')+
+  '<div class="panel"><h2>1. La carte</h2><div class="row" style="align-items:flex-start;margin-top:0"><div style="width:220px">'+(p.carteImage?'<img src="'+p.carteImage+'" alt="" style="width:100%;border:1px solid #ddd"><div class="small muted">'+kb+' Ko'+(kb>700?' — <b style="color:#b34000">lourde : visez moins de 600 Ko</b>':'')+'</div><button class="b sec sm" data-cd="delimg">Retirer</button>':'<div class="muted small" style="border:1px dashed #bbb;padding:30px 10px;text-align:center">Aucune image</div>')+
    '<label class="b sec sm" style="display:inline-block;margin-top:6px;cursor:pointer">'+(p.carteImage?'Remplacer l’image…':'Choisir l’image (PNG ou JPEG)…')+'<input type="file" accept="image/*" data-cimg hidden></label></div>'+
-   '<div style="flex:1;min-width:320px"><div class="fields">'+inp('carteObjet','Objet du mail',260)+inp('carteLien','Adresse de la page de la carte sur le site de la préfecture',340)+inp('carteBouton','Texte du bouton',160)+'</div>'+
+   '<div style="flex:1;min-width:320px"><div class="fields">'+inp('carteObjet','Objet du mail',260)+inp('carteLien','Adresse de la page de la carte sur le site de la préfecture',340)+inp('carteBouton','Texte du bouton',160)+'<div class="field" style="flex:0 0 150px"><label>Largeur dans le mail</label><select data-par="carteLargeur">'+['600','700','800','900','1000'].map(w=>'<option value="'+w+'"'+(String(p.carteLargeur||'800')===w?' selected':'')+'>'+w+' px</option>').join('')+'</select></div></div>'+inp('carteImageUrl','Option : adresse de l’image hébergée sur le site (sinon l’image est incluse dans le mail)',560)+
    '<div class="field"><label>Texte du mail — <code>{formule}</code> sera remplacé par la formule d’appel de chaque destinataire</label><textarea data-par="carteTexte" style="min-height:96px">'+esc(p.carteTexte)+'</textarea></div>'+
    '<div class="fields">'+inp('carteSignature','Signature',260)+inp('carteAlt','Texte alternatif de l’image (accessibilité)',340)+inp('carteTitrePage','Titre de la page web',200)+'</div></div></div>'+
    '<div class="row"><button class="b sec" data-cd="prev">Voir l’aperçu du mail</button><button class="b sec" data-cd="page">Télécharger la page web de la carte (HTML)</button><span class="small muted">La page est à publier sur le site de la préfecture ; son adresse se colle dans le champ ci-dessus.</span></div></div>'+
@@ -1613,7 +1613,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
   else if(t.id==='carAll'){UI.carAll=t.checked;render();}
   else if(t.id==='fbc'){UI.fb.cat=t.value;renderFromBase();}
   else if(t.dataset.fbi){const id=+t.dataset.fbi;if(t.checked)UI.fb.sel.add(id);else UI.fb.sel.delete(id);renderFromBase();}
-  else if(t.dataset.cimg!==undefined){const f=t.files[0];if(f){const d=await readImage(f,900);await setPar('carteImage',d);render();toast('Image enregistrée');}}
+  else if(t.dataset.cimg!==undefined){const f=t.files[0];if(f){const d=await readImage(f,1600);await setPar('carteImage',d);render();toast('Image enregistrée');}}
   }catch(e){console.error(e);toast('Erreur : '+(e.message||e),true);}
 });
 
