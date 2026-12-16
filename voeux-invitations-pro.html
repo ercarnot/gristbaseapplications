@@ -924,11 +924,19 @@ function openNewCamp(from){
    '<div class="row"><button class="b" data-ca="new-ok">Créer la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');
 }
 /* ---- assistant formulaire ---- */
+function formTexts(c){
+  const reg=Object.assign({},DEF,c.Defaut?P():campReg(c)),nom=c.Nom;
+  const quand=[reg.dateCeremonie&&('le '+reg.dateCeremonie),reg.lieu].filter(Boolean).join(' – ');
+  const titre=nom;
+  const desc='**PRÉFECTURE DES ALPES-DE-HAUTE-PROVENCE**\n\n'+s_(reg.introInvitation).trim()+' **'+nom+'**'+(quand?', '+quand:'')+'.\n\n'+(reg.dateLimite?'Merci de bien vouloir répondre **avant le '+reg.dateLimite+'** en renseignant le formulaire ci-dessous.':'Merci de bien vouloir répondre en renseignant le formulaire ci-dessous.')+'\n\n---\n\n<small>Les informations recueillies servent uniquement à l’organisation de cet événement.</small>';
+  return {titre,desc};
+}
 function openFormWizard(cid){
   const c=S.camps.find(x=>x.id===cid)||curCamp();const reg=c.Defaut?P():campReg(c);const t=c.TableReponses||'Reponses';
   const body='<h2>Formulaire de réponse – '+esc(c.Nom)+'</h2><p class="small muted">À faire une seule fois par campagne (environ une minute). Le widget a déjà créé la table « <b>'+esc(t)+'</b> » qui reçoit les réponses.</p>'+
    '<div class="okbox" style="margin:6px 0"><b>Essai automatique</b> : le widget tente de créer la page « Formulaire » dans Grist à votre place. <button class="b sm" data-ca="auto" data-id="'+c.id+'">Essayer</button><div id="autoRes" class="small" style="margin-top:6px"></div></div>'+
-   '<ol style="line-height:1.55;padding-left:20px"><li>Dans Grist, dans le panneau de gauche, cliquez sur <b>« + Ajouter une page »</b>, puis <b>« Ajouter une page »</b>.</li><li>Choisissez le widget <b>« Formulaire »</b> et la table <b>« '+esc(t)+'»</b>, puis <b>« Sélectionner »</b>.</li><li>Dans le formulaire, retirez les champs techniques <b>« Reçu le »</b>, <b>« Traitée »</b> et <b>« Invité (id) »</b> (croix sur chaque champ). Dans le panneau de droite, cochez « Champ requis » pour Nom, Prénom, Adresse e-mail et Votre réponse.</li><li>Cliquez sur <b>« Publier »</b>, puis copiez le <b>lien public</b>.</li><li>Collez le lien ici :</li></ol>'+
+   '<div class="panel" style="margin:8px 0"><b>Titre et texte du formulaire</b> <span class="small muted">(repris du nom de la campagne — cliquez sur le titre du formulaire dans Grist, effacez-le et collez ; idem pour la description)</span><div class="field"><label>Titre</label><input id="ft1" readonly value="'+esc(formTexts(c).titre)+'"> <button class="b sec sm" data-ca="copy" data-t="ft1">Copier</button></div><div class="field"><label>Description (mise en forme sobre : majuscules, gras, filet)</label><textarea id="ft2" readonly style="min-height:130px">'+esc(formTexts(c).desc)+'</textarea><button class="b sec sm" data-ca="copy" data-t="ft2">Copier</button></div></div>'+
+   '<ol style="line-height:1.55;padding-left:20px"><li>Dans Grist, dans le panneau de gauche, cliquez sur <b>« + Ajouter une page »</b>, puis <b>« Ajouter une page »</b>.</li><li>Choisissez le widget <b>« Formulaire »</b> et la table <b>« '+esc(t)+'»</b>, puis <b>« Sélectionner »</b>.</li><li>Dans le formulaire, retirez les champs techniques <b>« Reçu le »</b>, <b>« Traitée »</b> et <b>« Invité (id) »</b> (croix sur chaque champ). Dans le panneau de droite, cochez « Champ requis » pour Nom, Prénom, Adresse e-mail et Votre réponse.</li><li>Collez le titre et la description ci-dessus dans les blocs d’en-tête et de texte du formulaire.</li><li>Cliquez sur <b>« Publier »</b>, puis copiez le <b>lien public</b>.</li><li>Collez le lien ici :</li></ol>'+
    '<div class="field"><input id="flink" placeholder="https://…/forms/…" value="'+esc(reg.lienFormulaire)+'"></div>'+
    '<div class="row"><button class="b" data-ca="link-ok" data-id="'+c.id+'">Enregistrer le lien</button><button class="b sec" data-act="close">Plus tard</button></div>';
   modal(body);
@@ -968,6 +976,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='archive'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Archivée'}]]);S.camps=await fetchRows('Campagnes');if(UI.camp===id)pickCamp();await loadAll();render();toast('Campagne archivée');}
     else if(a==='restore'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Ouverte'}]]);S.camps=await fetchRows('Campagnes');render();}
     else if(a==='form')openFormWizard(id);
+    else if(a==='copy'){const el=$('#'+t.dataset.t);el.focus();el.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}if(!ok&&navigator.clipboard){try{await navigator.clipboard.writeText(el.value);ok=true;}catch(e){}}toast(ok?'Copié':'Sélectionné : faites Ctrl+C',!ok);}
     else if(a==='link-ok'){const v=s_($('#flink').value).trim();if(v&&!/^https?:\/\//i.test(v)){toast('Le lien doit commencer par https://',true);return;}const c=S.camps.find(x=>x.id===id);await saveCampReg(c,'lienFormulaire',v);closeModal();render();toast('Lien du formulaire enregistré');}
     else if(a==='auto'){const c=S.camps.find(x=>x.id===id),out=$('#autoRes');out.textContent='Essai en cours…';
       try{await tryAutoForm(c);out.innerHTML='<b style="color:#18753c">✔ La page « Formulaire » a été créée dans Grist.</b> Il reste à : retirer les champs techniques, cocher « Champ requis », puis <b>Publier</b> et coller le lien ci-dessous (étapes 3 à 5).';}
