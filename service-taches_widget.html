@@ -2868,6 +2868,8 @@ const SIG_COLS = [
 ];
 const SIG_LISTES = {Mission:"Missions essentielles", OIM:"Objets interministériels (OIM)", ObjectifCom:"Objectifs de communication", Public:"Publics cibles", Levier:"Leviers", Service:"Services pilotes"};
 const SIG_DEFAUTS = {
+  Mission:["Mission 1 • Organiser le fonctionnement du pays, la vie démocratique et établir la loi.", "Mission 2 • Protéger les citoyens, leur santé et leur cadre de vie.", "Mission 3 • Accompagner efficacement les citoyens au quotidien et garantir l’accès aux services publics.", "Mission 4 • Consolider le pays et préparer son avenir : Investir pour le bien commun, Former les citoyens de demain, Accompagner les transitions.", "Mission 5 • Favoriser une économie forte et durable pour le pays.", "Mission 6 • Défendre et promouvoir la France sur la scène internationale."],
+  OIM:["OIM 1 | L'engagement citoyen et les campagnes d'incitation au vote", "OIM 2 | La simplification", "OIM 3 | Les politiques de sécurité routière", "OIM 4 | La sécurité du quotidien", "OIM 5 | Prévention et santé publique", "OIM 6 | Les mesures de lutte contre les violences sexistes et sexuelles et les violences intrafamiliales", "OIM 7 | La majorité numérique fixée à 15 ans pour pouvoir s'inscrire sur les réseaux sociaux / Pass culture (valorisation de la déconnexion aux écrans)", "OIM 8 | Le plan de lutte contre les narcotrafics", "OIM 9 | L'action de l'Etat en matière de santé mentale", "OIM 10 | La promotion des actions individuelles en faveur de la protection de l'environnement (« Chaque geste compte »)", "OIM 11 | France Santé", "OIM 12 | Le service public de la petite enfance", "OIM 13 | La mise en place d'une allocation sociale unique regroupant plusieurs aides (RSA, prime d'activité, aides au logement) - 2ème semestre 2026", "OIM 14 | Les politiques en faveur de l'égalité entre les femmes et les hommes (Plan « Toutes et tous égaux ») - Les politiques en faveur de l'égalité professionnelle", "OIM 15 | La politique de relance du logement (construction de 15 000 logements étudiants, création du statut du bailleur privé, etc.)", "OIM 16 | Le plan d'électrification (transports, logement, décarbonation de l'industrie)", "OIM 17 | L'aide à mourir", "OIM 18 | La lutte contre la fraude sociale, fiscale, douanière et aux aides publiques", "OIM 19 | Les métiers d'avenir", "OIM 20 | Le plan de réarmement français", "OIM 21 | Attractivité économique de la France", "OIM 22 | Le service national", "OIM 23 | Le doublement des effectifs de la réserve"],
   ObjectifCom:["Attribution","Compréhension","Mémorisation"],
   Levier:["Owned_Site internet","Owned_Réseaux sociaux","Owned_CRM","Owned_Applications mobile","Owned_Réseau physique","Owned_Réseau digital",
     "Earned_Partenariats","Earned_Collaborations","Earned_Retombées Presse (CP, DP, Conférence de presse)","Earned_Evenements",
@@ -3033,6 +3035,60 @@ function sigChamp(col, f){
     `<label style="display:flex;gap:6px;margin:3px 0;"><input type="checkbox" style="width:auto;" value="${esc(x)}" ${coches.includes(x)?'checked':''}> ${esc(x)}</label>`).join("")}</div>`;
 }
 
+
+/* Propositions de mission et d'OIM : repérage de mots-clés, dans le navigateur (aucun envoi extérieur).
+   Le rattachement OIM → mission est une hypothèse de travail, à ajuster ici. */
+const SIG_OIM_REGLES = [[1, 1, "vote,election,electora,scrutin,citoyen,civique,benevol,inscription sur les listes"], [2, 3, "simplification,simplifier,demarches administratives"], [3, 2, "securite routiere,route,routier,accident de la route,vitesse,alcool au volant,conducteur,motard,trottinette"], [4, 2, "securite du quotidien,delinquance,police,gendarmerie,cambriolage,incivilite,tranquillite"], [5, 2, "prevention sante,sante publique,vaccin,depistage,canicule,epidemie,tabac,octobre rose,moustique"], [6, 2, "violences,sexiste,sexuel,intrafamilial,vif,feminicide,3919"], [7, 4, "majorite numerique,ecran,pass culture,deconnexion"], [8, 2, "narcotrafic,stupefiant,drogue,trafic de"], [9, 2, "sante mentale,mal etre,psychologique,suicide"], [10, 4, "environnement,ecogeste,chaque geste,dechet,biodiversite,economies d'eau,secheresse,debroussaill"], [11, 3, "france sante,acces aux soins,desert medical,maison de sante,medecin"], [12, 3, "petite enfance,creche,assistante maternelle,garde d'enfant"], [13, 3, "allocation sociale unique,rsa,prime d'activite,aides au logement"], [14, 4, "egalite,droits des femmes,8 mars,parite"], [15, 4, "logement,habitat,bailleur,construction de logements"], [16, 4, "electrification,electrique,decarbon,borne de recharge,pompe a chaleur"], [17, 2, "aide a mourir,fin de vie"], [18, 5, "fraude,douan,travail dissimule"], [19, 4, "metier,apprentissage,formation professionnelle,orientation,recrutement"], [20, 6, "rearmement,defense nationale,armee,militaire,champ de tir"], [21, 5, "attractivite,entreprise,investissement,industri,export,tourisme,emploi"], [22, 4, "service national,service militaire volontaire"], [23, 2, "reserve operationnelle,reserviste,effectifs de la reserve"]]; // [numéro OIM, numéro de mission, mots-clés]
+const SIG_MISSION_MOTS = {1:"ceremonie,commemor,election,democrati,memoire,14 juillet",2:"incendie,feu,inondation,crise,risque,secours,protection,securite,vigilance",
+  3:"france services,service public,usager,guichet,demarche",4:"jeunesse,ecole,lycee,transition,climat,patrimoine,culture",
+  5:"economie,agricole,agriculture,commerce,artisan",6:"international,europe,defense,frontalier"};
+function sigNorm(t){ return " "+String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ")+" "; }
+// Mot entier (avec pluriel) ; les radicaux longs acceptent une terminaison libre.
+function sigTrouve(texte, mots){
+  return mots.split(",").filter(m=>{
+    const k = sigNorm(m).trim();
+    const fin = ["electora","benevol","decarbon","industri","debroussaill","simplifi","commemor","democrati","douan"].includes(k) ? "" : "(s|x|e|es)? ";
+    return new RegExp(" "+k+fin).test(texte);
+  });
+}
+function sigProposer(texte){
+  const t = sigNorm(texte);
+  const oim = SIG_OIM_REGLES.map(([n,m,mots])=>({n, m, mots:sigTrouve(t,mots)})).filter(x=>x.mots.length)
+    .sort((a,b)=>b.mots.length-a.mots.length).slice(0,3);
+  const scores = {};
+  oim.forEach((x,i)=>{ scores[x.m] = (scores[x.m]||0) + x.mots.length*2 + (i===0?1:0); });
+  Object.entries(SIG_MISSION_MOTS).forEach(([m,mots])=>{ const n = sigTrouve(t,mots).length; if(n) scores[m] = (scores[m]||0)+n; });
+  const missions = Object.keys(scores).sort((a,b)=>scores[b]-scores[a]).slice(0,2).map(Number);
+  return {oim, missions};
+}
+function sigBrancherPropositions(bg, projet){
+  const contexte = projet ? [projet.fields.Nom, projet.fields.Categorie, projet.fields.Modele ? modeleNom(projet.fields.Modele) : "", axeNom(projet.fields.Axe)].join(" . ") : "";
+  const zones = {};
+  ["Mission","OIM"].forEach(k=>{ const d = document.createElement('div'); d.style.marginTop='4px'; bg.querySelector('#sig_'+k).after(d); zones[k]=d; });
+  const afficher = ()=>{
+    const p = sigProposer([contexte, ...["Nom","ObjectifTerritorial","Description"].map(k=>bg.querySelector('#sig_'+k).value)].join(" . "));
+    const trouver = (liste, debut, n)=>sigListe(liste).find(v=>new RegExp("^"+debut+" *"+n+"(?![0-9])","i").test(v));
+    const choix = {
+      Mission: p.missions.map(n=>({v:trouver("Mission","Mission",n), mots:""})),
+      OIM: p.oim.map(x=>({v:trouver("OIM","OIM",x.n), mots:x.mots.join(", ")}))
+    };
+    Object.entries(choix).forEach(([k,c])=>{
+      zones[k].innerHTML = "";
+      c.filter(x=>x.v).forEach(x=>{
+        const b = document.createElement('button'); b.type='button'; b.className='btn small ghost sigProp';
+        b.style.cssText = "display:block;margin-top:4px;";
+        b.textContent = "💡 " + x.v + (x.mots ? ` (repéré : ${x.mots})` : "");
+        b.onclick = ()=>{ bg.querySelector('#sig_'+k).value = x.v; };
+        zones[k].appendChild(b);
+      });
+      if(!zones[k].children.length) zones[k].innerHTML = '<span class="muted" style="font-size:.75rem;">Aucune proposition : à choisir à la main.</span>';
+    });
+  };
+  ["Nom","ObjectifTerritorial","Description"].forEach(k=>bg.querySelector('#sig_'+k).addEventListener('input', afficher));
+  bg.addEventListener('click', e=>{ if(e.target.textContent.startsWith('↧')) afficher(); });
+  afficher();
+}
+
 function openSigModal(id, projetId, saisie){
   if(!STATE.sigPret){ toast("Créez d'abord les tables (onglet Paramètres).", true); return; }
   const l = id ? STATE.planSig.find(x=>x.id===id) : null;
@@ -3085,6 +3141,7 @@ function openSigModal(id, projetId, saisie){
     b.onclick = ()=>{ zone.value = projet.fields.Bilan; };
     zone.after(b);
   });
+  sigBrancherPropositions(bg, projet);
   bg.querySelector('#sigSave').onclick = ()=>enregistrer(false);
   bg.querySelector('#sigSaveCopy').onclick = ()=>enregistrer(true);
   if(l){
