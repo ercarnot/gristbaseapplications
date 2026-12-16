@@ -258,7 +258,7 @@ const SCHEMA={
  Categories:[C('Nom','Text','Nom'),C('Ordre','Int','Ordre'),C('PubForm','Bool','Proposée dans le formulaire')],
  Parametres:[C('Cle','Text','Clé'),C('Valeur','Text','Valeur')],
  Cartes:[C('Civilite','Text','Civilité'),C('Prenom','Text','Prénom'),C('Nom','Text','Nom'),C('Fonction','Text','Fonction'),C('Email','Text','Email'),C('Formule','Text','Formule d’appel'),C('Source','Text','Source'),C('InviteId','Int','Invité (id)'),C('DateEnvoi','Text','Carte d’initiative envoyée le'),C('DateRemerciement','Text','Carte de remerciement envoyée le'),C('Reseau','Text','Réseau (expéditeur)'),C('PhraseCarte','Text','Phrase personnalisée')],
- Campagnes:[C('Nom','Text','Nom'),C('Type','Text','Type'),C('Statut','Text','Statut'),C('Defaut','Bool','Campagne principale'),C('TableReponses','Text','Table des réponses'),C('Reglages','Text','Réglages (JSON)'),C('Ordre','Int','Ordre'),C('DateCreation','Text','Créée le')]
+ Campagnes:[C('Nom','Text','Nom'),C('Type','Text','Type'),C('Statut','Text','Statut'),C('Defaut','Bool','Campagne principale'),C('TableReponses','Text','Table des réponses'),C('Reglages','Text','Réglages (JSON)'),C('Ordre','Int','Ordre'),C('DateCreation','Text','Créée le'),C('Reseau','Text','Réseau')]
 };
 const DEF={
  titre:'Cérémonie des vœux 2027',titreListe:'Liste des invités vœux protocolaires 2027',
@@ -826,7 +826,7 @@ const TABS=[['reponses','Accueil'],['liste','Invités'],['envoi','Envoi'],['impr
 const tabOf=s=>({reponses:'reponses',liste:'liste',inviter:'envoi',relancer:'envoi',imprimer:'imprimer',cartes:'cartes',camps:'camps',jourj:'jourj',maj:'maj',cfg:'cfg'})[s]||'reponses';
 const MENUS={
  Fichier:[['Charger une liste Excel…','file'],['Télécharger le fichier Excel','xlsx'],['Actualiser','refresh']],
- 'Édition':[['Mise à jour depuis un mail…','step:maj'],['Ajouter une personne','new'],['Ajouter des invités depuis le carnet…','carnet'],['Vérifier les doublons','dups'],['Noter une réponse reçue par téléphone','note']],
+ 'Édition':[['Mise à jour depuis un mail…','step:maj'],['Ajouter une personne','new'],['Ajouter des invités depuis le carnet…','carnet'],['Retirer des invités de la campagne…','retirer'],['Vérifier les doublons','dups'],['Noter une réponse reçue par téléphone','note']],
  Affichage:[['Campagnes','step:camps'],['Accueil','step:reponses'],['Invités','step:liste'],['Envoi','step:inviter'],['Documents','step:imprimer'],['Jour J','step:jourj']],
  Envoi:[['Cartes de vœux électroniques','step:cartes'],['Envoyer l’invitation','step:inviter'],['Relancer','step:relancer'],['Mail de notification','step:reponses']],
  Documents:[['Liste « avant » / « après » pour la Préfète','step:imprimer'],['Liste d’émargement','emarg']],
@@ -836,7 +836,7 @@ function ribbonBtn(i,l,a,extra){return '<button class="rb'+(extra&&extra.acc?' a
 function ribbon(){
   const st=stats(),T=st.T,pend=pendingReps().length,arev=S.inv.filter(i=>i.ARevoir).length;
   const g=(t,c)=>'<div class="grp">'+c+'<em>'+t+'</em></div>';
-  return g('Liste','<label class="rb" style="cursor:pointer">'+svg('imp',22)+'<span>Importer</span><input type="file" id="fimp" accept=".xlsx" hidden></label>'+ribbonBtn('plus','Nouvelle fiche','data-act="new"')+ribbonBtn('imp','Ajouter du<br>carnet','data-act="carnet"')+ribbonBtn('inbox','Mise à jour<br>depuis un mail','data-step="maj"',{acc:UI.step==='maj',badge:arev||''}))+
+  return g('Liste','<label class="rb" style="cursor:pointer">'+svg('imp',22)+'<span>Importer</span><input type="file" id="fimp" accept=".xlsx" hidden></label>'+ribbonBtn('plus','Nouvelle fiche','data-act="new"')+ribbonBtn('imp','Ajouter du<br>carnet','data-act="carnet"')+ribbonBtn('users','Retirer des<br>invités','data-act="retirer"')+ribbonBtn('inbox','Mise à jour<br>depuis un mail','data-step="maj"',{acc:UI.step==='maj',badge:arev||''}))+
    g('Envoi',ribbonBtn('mail','Inviter','data-step="inviter"',{acc:UI.step==='inviter',badge:T.aInviter||''})+ribbonBtn('bell','Relancer','data-step="relancer"',{acc:UI.step==='relancer',badge:T.sans||''}))+
    g('Réponses',ribbonBtn('phone','Noter une<br>réponse','data-act="note"')+ribbonBtn('check','À valider','data-step="reponses" data-rsub="traiter"',{acc:pend>0,badge:pend||''}))+
    g('Cartes',ribbonBtn('star','Cartes<br>de vœux','data-step="cartes"',{acc:UI.step==='cartes'}))+g('Documents',ribbonBtn('print','Listes<br>Préfète','data-step="imprimer"')+ribbonBtn('sheet','Export<br>Excel','data-act="xlsx"'));
@@ -845,14 +845,15 @@ function renderSide(){}
 function render(){
   const st=stats(),T=st.T,tab=tabOf(UI.step);
   $('#win').innerHTML=
-  '<div class="wtitle"><span class="flag"></span>'+campSelectHtml()+' – Gestion des invitations<span class="wc">Préfecture des Alpes-de-Haute-Provence · SDCIRE</span></div>'+
+  '<div class="wtitle"><span class="flag"></span>'+campSelectHtml()+' – Gestion des invitations<span class="wc">Je travaille pour : <a href="#" data-ca="prof-ask" title="Changer">'+esc(profNow().nom)+'</a> · Préfecture des Alpes-de-Haute-Provence · SDCIRE</span></div>'+
   '<div class="menus">'+Object.keys(MENUS).map(k=>'<span class="menu" data-menu="'+esc(k)+'">'+esc(k)+(UI.menu===k?'<div class="drop">'+MENUS[k].map(([l,a])=>'<button data-ma="'+esc(a)+'">'+esc(l)+'</button>').join('')+'</div>':'')+'</span>').join('')+'</div>'+
   '<div class="wtabs">'+TABS.map(([k,l])=>'<span class="wtab'+(tab===k?' on':'')+'" data-step="'+(k==='envoi'?'inviter':k)+'">'+l+(k==='reponses'&&pendingReps().length?' <b class="dot">'+pendingReps().length+'</b>':'')+'</span>').join('')+'</div>'+
   '<div class="ribbon">'+ribbon()+'</div>'+
   '<div class="wbody" id="wbody"></div>'+
   '<div class="statusbar"><span>'+T.n+' invités</span><span>'+T.pres+' présents</span><span>'+T.exc+' excusés</span><span>'+T.sans+' sans réponse</span><span style="margin-left:auto">✔ '+esc(UI.syncInfo)+' · <a href="#" data-act="refresh">Actualiser</a></span></div>';
   const m=$('#wbody');
-  if(UI.step==='liste')rListe(m);
+  if(!netCamps().length&&!UI.allCamps&&!['camps','cartes','cfg'].includes(UI.step))m.innerHTML='<h1 class="wh">Aucune campagne pour le réseau « '+esc(profNow().nom)+' »</h1><p class="lead">Créez une campagne (invitation à un événement, vœux…) pour commencer. Les cartes de vœux restent disponibles dans leur onglet.</p><div class="row"><button class="b" data-ca="new">Nouvelle campagne…</button></div>';
+  else if(UI.step==='liste')rListe(m);
   else ({inviter:rInviter,relancer:rRelancer,reponses:rReponses,imprimer:rImprimer,cartes:rCartes,camps:rCamps,jourj:rJourJ,maj:rMaj,cfg:rCfg})[UI.step](m);
 }
 const headS=(n,t,lead)=>'<h1 class="wh">'+t+'</h1><p class="lead">'+lead+'</p>';
@@ -862,12 +863,14 @@ function badge(i){const k=status(i);const dot={ainviter:'#aaa',invite:'#e0a000',
 
 /* ===================== Campagnes ===================== */
 UI.camp=0;UI.cfs=null;
-const CAMP_KEYS=new Set(['titre','titreListe','dateCeremonie','lieu','dateLimite','lienFormulaire','jauge','objetInvitation','objetRelance','introInvitation','introRelance','texteBouton','signature','delaiRelance','tailleLot']);
+const CAMP_KEYS=new Set(['titre','titreListe','dateCeremonie','lieu','dateLimite','lienFormulaire','jauge','objetInvitation','objetRelance','introInvitation','introRelance','texteBouton','signature','delaiRelance','tailleLot','expediteur']);
 function defCamp(){return S.camps.find(c=>c.Defaut)||S.camps[0];}
 function curCamp(){return S.camps.find(c=>c.id===UI.camp)||defCamp()||{id:0,Defaut:true,TableReponses:'Reponses',Reglages:''};}
 function curId(){return curCamp().id;}
 function repTable(){return curCamp().TableReponses||'Reponses';}
 function campOf(r){return r.Campagne||(defCamp()||{}).id||0;}
+function campNet(c){return s_(c&&c.Reseau).trim()||profils()[0].nom;}
+function netCamps(){const n=profNow().nom;return S.camps.filter(c=>c.Statut!=='Archivée'&&(UI.allCamps||campNet(c)===n));}
 function campReg(c){try{return JSON.parse(c.Reglages||'{}')||{};}catch(e){return {};}}
 function campOverride(){const c=curCamp();return c.Defaut?{}:campReg(c);}
 async function ensureDefaultCamp(){
@@ -882,8 +885,8 @@ function pickCamp(){
 function setCampId(id){UI.camp=id;try{localStorage.setItem('voeux.camp',String(id));}catch(e){}}
 async function switchCamp(id){setCampId(id);UI.step='reponses';UI.fcat='';UI.sel=0;await loadAll();await ensureCategories();await syncReponses();render();}
 function campSelectHtml(){
-  const L=S.camps.filter(c=>c.Statut!=='Archivée'),cur=curCamp();
-  return '<select id="campsel" title="Campagne en cours">'+L.map(c=>'<option value="'+c.id+'"'+(c.id===cur.id?' selected':'')+'>'+esc(c.Nom)+'</option>').join('')+'<option value="manage">⚙ Gérer les campagnes…</option></select>';
+  const cur=curCamp();let L=netCamps();if(!L.includes(cur)&&UI.step!=='camps')L=L.concat([cur]);
+  return '<select id="campsel" title="Campagne en cours">'+(L.length?'':'<option value="none">(aucune campagne pour ce réseau)</option>')+L.map(c=>'<option value="'+c.id+'"'+(c.id===cur.id?' selected':'')+'>'+esc(c.Nom)+(UI.allCamps?' — '+esc(campNet(c)):'')+'</option>').join('')+'<option value="manage">⚙ Gérer les campagnes…</option></select>';
 }
 const keyOf=r=>emailKey(r)||nameKey(r);
 const IDF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole'];
@@ -897,9 +900,11 @@ async function saveCampReg(c,k,v){
 async function createCamp(f){
   const src=f.from?S.camps.find(c=>c.id===+f.from):null;
   const base=src?(src.Defaut?Object.fromEntries([...CAMP_KEYS].map(k=>[k,P()[k]])):campReg(src)):{};
-  const reg=Object.assign({},base,{titre:f.nom,titreListe:'Liste des invités – '+f.nom,objetInvitation:'Invitation – '+f.nom,objetRelance:'Rappel – '+f.nom+' : merci de répondre à l’invitation',dateCeremonie:f.date||'',lieu:f.lieu||base.lieu||'',lienFormulaire:''});
+  const pf=profils().find(x=>x.nom===f.net)||profNow();
+  const reg=Object.assign({},base,{signature:pf.signature,titre:f.nom,titreListe:'Liste des invités – '+f.nom,objetInvitation:'Invitation – '+f.nom,objetRelance:'Rappel – '+f.nom+' : merci de répondre à l’invitation',dateCeremonie:f.date||'',lieu:f.lieu||base.lieu||'',lienFormulaire:''});
+  if(pf.from)reg.expediteur=pf.from;
   const table=slugTable(f.nom);
-  const res=await grist.docApi.applyUserActions([['AddRecord','Campagnes',null,{Nom:f.nom,Type:f.type||'Invitation',Statut:'Ouverte',Defaut:false,TableReponses:table,Reglages:JSON.stringify(reg),Ordre:S.camps.length+1,DateCreation:todayIso()}],['AddTable',table,SCHEMA.Reponses.map(spec)]]);
+  const res=await grist.docApi.applyUserActions([['AddRecord','Campagnes',null,{Nom:f.nom,Type:f.type||'Invitation',Statut:'Ouverte',Defaut:false,Reseau:pf.nom,TableReponses:table,Reglages:JSON.stringify(reg),Ordre:S.camps.length+1,DateCreation:todayIso()}],['AddTable',table,SCHEMA.Reponses.map(spec)]]);
   const id=res&&res.retValues&&res.retValues[0];
   if(f.copy&&src){const rows=copyRows(S.invAll.filter(r=>campOf(r)===src.id),id);if(rows.length)await grist.docApi.applyUserActions(bulkInv(rows));}
   S.camps=await fetchRows('Campagnes');
@@ -907,19 +912,19 @@ async function createCamp(f){
 }
 /* ---- onglet Campagnes ---- */
 function rCamps(m){
-  const L=S.camps.slice().sort((a,b)=>(a.Statut==='Archivée')-(b.Statut==='Archivée')||(a.Ordre||0)-(b.Ordre||0));
+  const L=S.camps.filter(c=>UI.allCamps||campNet(c)===profNow().nom).sort((a,b)=>(a.Statut==='Archivée')-(b.Statut==='Archivée')||(a.Ordre||0)-(b.Ordre||0));
   const rows=L.map(c=>{const ps=S.invAll.filter(r=>campOf(r)===c.id),rep=ps.filter(r=>r.Reponse).length,reg=c.Defaut?P():Object.assign({},DEF,campReg(c));
-    return '<tr'+(c.id===curId()?' style="background:#eef3ff"':'')+'><td><b>'+esc(c.Nom)+'</b>'+(c.Defaut?' <span class="badge">cérémonie principale</span>':'')+(c.Statut==='Archivée'?' <span class="badge b-arev">archivée</span>':'')+'<br><span class="small muted">'+esc(c.Type)+(reg.dateCeremonie?' · '+esc(reg.dateCeremonie):'')+(reg.lieu?' · '+esc(reg.lieu):'')+'</span></td><td>'+ps.length+'</td><td>'+rep+'</td><td class="small">'+(s_(reg.lienFormulaire)?'<span style="color:#18753c">✔ lien enregistré</span>':'<span style="color:#b34000">à créer</span>')+'</td><td class="nowrap">'+
+    return '<tr'+(c.id===curId()?' style="background:#eef3ff"':'')+'><td><b>'+esc(c.Nom)+'</b>'+(c.Defaut?' <span class="badge">cérémonie principale</span>':'')+(c.Statut==='Archivée'?' <span class="badge b-arev">archivée</span>':'')+'<br><span class="small muted">'+esc(c.Type)+(reg.dateCeremonie?' · '+esc(reg.dateCeremonie):'')+(reg.lieu?' · '+esc(reg.lieu):'')+'</span></td>'+(UI.allCamps?'<td class="small">'+esc(campNet(c))+'</td>':'')+'<td>'+ps.length+'</td><td>'+rep+'</td><td class="small">'+(s_(reg.lienFormulaire)?'<span style="color:#18753c">✔ lien enregistré</span>':'<span style="color:#b34000">à créer</span>')+'</td><td class="nowrap">'+
      (c.Statut==='Archivée'?'<button class="b sec sm" data-ca="restore" data-id="'+c.id+'">Réactiver</button>':'<button class="b sm" data-ca="open" data-id="'+c.id+'">Ouvrir</button> <button class="b sec sm" data-ca="form" data-id="'+c.id+'">Formulaire</button> <button class="b sec sm" data-ca="dup" data-id="'+c.id+'">Dupliquer</button> '+(c.Defaut?'':'<button class="b sec sm" data-ca="archive" data-id="'+c.id+'">Archiver</button>'))+'</td></tr>';}).join('');
   m.innerHTML='<h1 class="wh">Campagnes</h1><p class="lead">Une campagne = un événement ou un envoi (vœux protocolaires, vœux au personnel, journée de la louveterie…). Chaque campagne a ses invités, son texte, son formulaire de réponse et ses réponses. Rien n’est mélangé.</p>'+
-   '<div class="panel"><div class="row" style="margin-top:0"><button class="b" data-ca="new">Nouvelle campagne…</button><button class="b sec" data-act="carnet">Ajouter des invités depuis le carnet…</button></div>'+
-   '<table class="t"><thead><tr><th>Campagne</th><th>Invités</th><th>Réponses</th><th>Formulaire</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'+
+   '<div class="panel"><div class="row" style="margin-top:0"><button class="b" data-ca="new">Nouvelle campagne…</button><button class="b sec" data-act="carnet">Ajouter des invités depuis le carnet…</button><button class="b sec" data-act="retirer">Retirer des invités…</button><label class="small" style="margin-left:10px"><input type="checkbox" id="allCamps"'+(UI.allCamps?' checked':'')+'> Voir les campagnes de tous les réseaux</label></div>'+
+   '<table class="t"><thead><tr><th>Campagne</th>'+(UI.allCamps?'<th>Réseau</th>':'')+'<th>Invités</th><th>Réponses</th><th>Formulaire</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'+
    '<p class="small muted">Le carnet rassemble toutes les personnes de toutes les campagnes : on y pioche pour inviter quelqu’un à un nouvel événement, sans toucher à ses réponses ailleurs.</p></div>';
 }
 function openNewCamp(from){
   const L=S.camps.filter(c=>c.Statut!=='Archivée');
   modal('<h2>'+(from?'Dupliquer la campagne':'Nouvelle campagne')+'</h2><div class="fields"><div class="field" style="flex:1 1 100%"><label>Nom de la campagne</label><input id="cn" placeholder="Ex. : Journée des lieutenants de louveterie 2027" value="'+(from?esc((S.camps.find(c=>c.id===from)||{}).Nom+' (copie)'):'')+'"></div><div class="field" style="flex:1 1 200px"><label>Date (facultatif)</label><input id="cd" placeholder="Ex. : 14 janvier 2027 à 11 h"></div><div class="field" style="flex:1 1 200px"><label>Lieu (facultatif)</label><input id="cl"></div></div>'+
-   '<div class="field"><label>Reprendre les réglages (textes du mail…) d’une campagne existante</label><select id="cf"><option value="">Non, partir d’un modèle standard</option>'+L.map(c=>'<option value="'+c.id+'"'+(from===c.id?' selected':'')+'>'+esc(c.Nom)+'</option>').join('')+'</select></div>'+
+   '<div class="field"><label>Au nom de</label><select id="cr">'+profils().map(x=>'<option'+(x.nom===profNow().nom?' selected':'')+'>'+esc(x.nom)+'</option>').join('')+'</select></div><div class="field"><label>Reprendre les réglages (textes du mail…) d’une campagne existante</label><select id="cf"><option value="">Non, partir d’un modèle standard</option>'+L.map(c=>'<option value="'+c.id+'"'+(from===c.id?' selected':'')+'>'+esc(c.Nom)+'</option>').join('')+'</select></div>'+
    '<p><label><input type="checkbox" id="cc"'+(from?' checked':'')+'> Reprendre aussi ses invités (sans leurs réponses)</label></p>'+
    '<div class="row"><button class="b" data-ca="new-ok">Créer la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');
 }
@@ -950,6 +955,17 @@ async function tryAutoForm(c){
   if(!ok)throw new Error('la page n’a pas pu être vérifiée');
   return true;
 }
+/* ---- retirer des invités ---- */
+UI.rt=null;
+function openRetirer(){UI.rt={q:'',sel:new Set()};renderRetirer();}
+function renderRetirer(){
+  const f=UI.rt,q=norm(f.q),L=sortedInv().filter(i=>!q||norm(dispName(i)+' '+fonctions(i)).includes(q)).slice(0,400);
+  const eng=[...f.sel].map(id=>S.inv.find(i=>i.id===id)).filter(i=>i&&(i.DateInvitation||i.Reponse));
+  modal('<h2>Retirer des invités de « '+esc(curCamp().Nom)+' »</h2><p class="small muted">Cochez les personnes à retirer de <b>cette campagne seulement</b> : elles restent dans le carnet et dans les autres campagnes.</p><div class="row" style="margin-top:0"><input id="rtq" type="search" placeholder="Rechercher…" value="'+esc(f.q)+'" style="flex:1;min-width:160px"><button class="b sec sm" data-ca="rt-all">Tout cocher</button><button class="b sec sm" data-ca="rt-none">Tout décocher</button></div>'+
+   '<div style="max-height:320px;overflow:auto;margin-top:8px"><table class="t"><tbody>'+(L.map(i=>'<tr><td style="width:26px"><input type="checkbox" data-rti="'+i.id+'"'+(f.sel.has(i.id)?' checked':'')+'></td><td><b>'+esc(dispName(i))+'</b><br><span class="small muted">'+esc(i.Categorie)+'</span></td><td class="small">'+esc(fonctions(i))+'</td><td class="small">'+(i.Reponse?esc(i.Reponse):(i.DateInvitation?'invité':''))+'</td></tr>').join('')||'<tr><td class="muted">Aucun invité.</td></tr>')+'</tbody></table></div>'+
+   (eng.length?'<div class="warn" style="margin-top:8px">⚠ '+eng.length+' personne(s) cochée(s) a(ont) déjà été invitée(s) ou ont répondu : leur réponse dans cette campagne sera effacée.</div>':'')+
+   '<div class="row"><button class="b red" data-ca="rt-ok">Retirer la sélection ('+f.sel.size+')</button><button class="b sec" data-act="close">Fermer</button></div>');
+}
 /* ---- ajouter depuis le carnet ---- */
 function carnetList(){
   const f=UI.cfs,q=norm(f.q),inC=new Set(S.inv.map(keyOf).filter(Boolean)),seen=new Set();
@@ -962,16 +978,21 @@ function renderCarnet(){
    '<div style="max-height:340px;overflow:auto;margin-top:8px"><table class="t"><tbody>'+(L.map(i=>'<tr><td style="width:26px"><input type="checkbox" data-cfi="'+i.id+'"'+(f.sel.has(i.id)?' checked':'')+'></td><td><b>'+esc(dispName(i))+'</b><br><span class="small muted">'+esc(i.Categorie)+'</span></td><td class="small">'+esc(fonctions(i))+'</td></tr>').join('')||'<tr><td class="muted">Personne à proposer.</td></tr>')+'</tbody></table></div><div class="row"><button class="b" data-ca="cf-add">Ajouter la sélection ('+f.sel.size+')</button><button class="b sec" data-act="close">Fermer</button></div>');
 }
 document.addEventListener('click',async ev=>{
-  const t=ev.target.closest('[data-ca],[data-act=carnet]');if(!t)return;
+  const t=ev.target.closest('[data-ca],[data-act=carnet],[data-act=retirer]');if(!t)return;
   try{
     if(t.dataset.act==='carnet'){openCarnet();return;}
+    if(t.dataset.act==='retirer'){openRetirer();return;}
     const a=t.dataset.ca,id=+t.dataset.id||0;
-    if(a==='open'){await switchCamp(id);toast('Campagne ouverte');}
+    if(a==='prof-ask'){ev.preventDefault();openProfAsk();}
+    else if(a==='prof-pick'){setProf(t.dataset.n);closeModal();const L=netCamps();
+      if(L.length&&!L.includes(curCamp()))await switchCamp(L[0].id);else{if(!L.length)UI.step='camps';render();}
+      toast('Vous travaillez pour : '+t.dataset.n+(L.length?'':' — aucune campagne pour ce réseau, créez-en une.'));}
+    else if(a==='open'){await switchCamp(id);toast('Campagne ouverte');}
     else if(a==='dup')openNewCamp(id);
     else if(a==='new')openNewCamp(0);
     else if(a==='new-ok'){const nom=s_($('#cn').value).trim();if(!nom){toast('Donnez un nom à la campagne.',true);return;}
       if(S.camps.some(c=>norm(c.Nom)===norm(nom))){toast('Ce nom existe déjà.',true);return;}
-      const nid=await createCamp({nom,date:$('#cd').value.trim(),lieu:$('#cl').value.trim(),from:$('#cf').value,copy:$('#cc').checked});
+      const nid=await createCamp({net:$('#cr').value,nom,date:$('#cd').value.trim(),lieu:$('#cl').value.trim(),from:$('#cf').value,copy:$('#cc').checked});
       closeModal();setCampId(nid);await loadAll();await syncFormChoices();render();openFormWizard(nid);}
     else if(a==='archive'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Archivée'}]]);S.camps=await fetchRows('Campagnes');if(UI.camp===id)pickCamp();await loadAll();render();toast('Campagne archivée');}
     else if(a==='restore'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Ouverte'}]]);S.camps=await fetchRows('Campagnes');render();}
@@ -981,17 +1002,24 @@ document.addEventListener('click',async ev=>{
     else if(a==='auto'){const c=S.camps.find(x=>x.id===id),out=$('#autoRes');out.textContent='Essai en cours…';
       try{await tryAutoForm(c);out.innerHTML='<b style="color:#18753c">✔ La page « Formulaire » a été créée dans Grist.</b> Il reste à : retirer les champs techniques, cocher « Champ requis », puis <b>Publier</b> et coller le lien ci-dessous (étapes 3 à 5).';}
       catch(e){console.warn(e);out.innerHTML='<b style="color:#b34000">Grist n’a pas accepté la création automatique</b> ('+esc(e.message||e)+'). Suivez les étapes ci-dessous : cela ne change rien d’autre.';}}
+    else if(a==='rt-all'){const q=norm(UI.rt.q);S.inv.filter(i=>!q||norm(dispName(i)+' '+fonctions(i)).includes(q)).forEach(i=>UI.rt.sel.add(i.id));renderRetirer();}
+    else if(a==='rt-none'){UI.rt.sel.clear();renderRetirer();}
+    else if(a==='rt-ok'){const ids=[...UI.rt.sel];if(!ids.length){toast('Cochez au moins une personne.',true);return;}
+      const acts=ids.map(i=>['RemoveRecord','Invites',i]);S.rep.filter(r=>ids.includes(r.Invite)).forEach(r=>acts.push(['UpdateRecord',repTable(),r.id,{Invite:0,Traitee:false}]));
+      await grist.docApi.applyUserActions(acts);closeModal();await loadAll();render();toast(ids.length+' personne(s) retirée(s) de la campagne');}
     else if(a==='cf-all'){carnetList().forEach(i=>UI.cfs.sel.add(i.id));renderCarnet();}
     else if(a==='cf-none'){UI.cfs.sel.clear();renderCarnet();}
     else if(a==='cf-add'){const rows=copyRows([...UI.cfs.sel].map(i=>S.invAll.find(r=>r.id===i)).filter(Boolean),curId());if(!rows.length){toast('Cochez au moins une personne.',true);return;}await grist.docApi.applyUserActions(bulkInv(rows));closeModal();await loadAll();render();toast(rows.length+' personne(s) ajoutée(s) à la campagne');}
   }catch(e){console.error(e);toast('Erreur : '+(e.message||e),true);}
 });
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='cfq'){UI.cfs.q=t.value;const p=t.selectionStart;renderCarnet();const n=$('#cfq');n.focus();n.setSelectionRange(p,p);}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='rtq'){UI.rt.q=t.value;const p=t.selectionStart;renderRetirer();const n=$('#rtq');n.focus();n.setSelectionRange(p,p);return;}if(t.id==='cfq'){UI.cfs.q=t.value;const p=t.selectionStart;renderCarnet();const n=$('#cfq');n.focus();n.setSelectionRange(p,p);}});
 document.addEventListener('change',async ev=>{const t=ev.target;
   try{
-  if(t.id==='campsel'){if(t.value==='manage'){UI.step='camps';render();}else await switchCamp(+t.value);}
+  if(t.id==='campsel'){if(t.value==='manage'||t.value==='none'){UI.step='camps';render();}else await switchCamp(+t.value);}
+  else if(t.id==='allCamps'){UI.allCamps=t.checked;render();}
   else if(t.id==='cfc'){UI.cfs.camp=t.value;renderCarnet();}
   else if(t.id==='cfk'){UI.cfs.cat=t.value;renderCarnet();}
+  else if(t.dataset.rti){const id=+t.dataset.rti;if(t.checked)UI.rt.sel.add(id);else UI.rt.sel.delete(id);renderRetirer();}
   else if(t.dataset.cfi){const id=+t.dataset.cfi;if(t.checked)UI.cfs.sel.add(id);else UI.cfs.sel.delete(id);renderCarnet();}
   }catch(e){console.error(e);toast('Erreur : '+(e.message||e),true);}
 });
@@ -1194,7 +1222,7 @@ function openInvite(id){
    '<div class="field"><label>Excusé, représenté par</label><input data-f="RepresentePar" value="'+esc(i.RepresentePar)+'"></div>'+
    '<div class="field"><label>Source de la réponse</label><select data-f="SourceReponse">'+['','Formulaire','Mail','Téléphone','Courrier','Saisie manuelle','Import Excel'].map(x=>'<option'+(i.SourceReponse===x?' selected':'')+'>'+x+'</option>').join('')+'</select></div></div>'+
    '<div class="row"><label><input type="checkbox" data-f="PresentAnneePrecedente"'+(i.PresentAnneePrecedente?' checked':'')+'> Présent l’an dernier</label><label><input type="checkbox" data-f="ListeAttente"'+(i.ListeAttente?' checked':'')+'> En liste d’attente</label><label><input type="checkbox" data-f="ReponseModifiee"'+(i.ReponseModifiee?' checked':'')+'> Réponse modifiée (à vérifier)</label></div>'+
-   '<div class="row"><button class="b" data-act="save-inv" data-id="'+(id||'')+'">Enregistrer</button><button class="b sec" data-act="close">Annuler</button><span style="flex:1"></span>'+(id?'<button class="b red sm" data-act="del-ask" data-id="'+id+'">Supprimer</button>':'')+'</div>'+
+   '<div class="row"><button class="b" data-act="save-inv" data-id="'+(id||'')+'">Enregistrer</button><button class="b sec" data-act="close">Annuler</button><span style="flex:1"></span>'+(id?'<button class="b red sm" data-act="del-ask" data-id="'+id+'">Retirer de la campagne</button>':'')+'</div>'+
    (id?'<p class="small muted">Invité le '+(fmtD(i.DateInvitation)||'—')+' · relances : '+(i.NbRelances||0)+(i.DateRelance?' (dernière le '+fmtD(i.DateRelance)+')':'')+(i.DateReponse?' · réponse le '+fmtD(i.DateReponse):'')+'</p>':''));
 }
 async function saveInvite(id){
@@ -1297,7 +1325,7 @@ document.addEventListener('click',async ev=>{
       case 'dups':openDups();break;
       case 'note':openNote();break;
       case 'save-inv':await saveInvite(t.dataset.id?+t.dataset.id:null);break;
-      case 'del-ask':modal('<h2>Supprimer cette personne ?</h2><p>Cette action est définitive.</p><div class="row"><button class="b red" data-act="del-ok" data-id="'+t.dataset.id+'">Oui, supprimer</button><button class="b sec" data-act="close">Non</button></div>');break;
+      case 'del-ask':modal('<h2>Retirer cette personne de la campagne ?</h2><p>Sa fiche et sa réponse sont supprimées de <b>cette campagne seulement</b> : elle reste dans les autres campagnes et dans le carnet.</p><div class="row"><button class="b red" data-act="del-ok" data-id="'+t.dataset.id+'">Oui, retirer</button><button class="b sec" data-act="close">Non</button></div>');break;
       case 'del-ok':await act([['RemoveRecord','Invites',+t.dataset.id]]);await loadAll();closeModal();render();toast('Personne supprimée');break;
       case 'gen-ok':closeModal();await generate(t.dataset.type,false,true);break;
       case 'confirm-sent':await confirmSent();break;
@@ -1590,6 +1618,8 @@ function profils(){try{const a=JSON.parse(P().profils||'');if(Array.isArray(a)&&
 async function saveProfils(a){await setPar('profils',JSON.stringify(a));}
 function profNow(){const L=profils();let n=UI.prof;if(!n){try{n=localStorage.getItem('voeux.prof')||'';}catch(e){}}
   return L.find(x=>x.nom===n)||L[0];}
+function profChosen(){if(UI.prof)return true;try{return !!localStorage.getItem('voeux.prof');}catch(e){return false;}}
+function openProfAsk(){modal('<h2>Pour qui travaillez-vous ?</h2><p class="small muted">Ce choix règle les campagnes affichées, la signature et l’expéditeur des envois, et les cartes de vœux. Vous pourrez le changer à tout moment en haut à droite.</p><div style="display:flex;flex-direction:column;gap:8px">'+profils().map(x=>'<button class="b'+(x.nom===profNow().nom?'':' sec')+'" data-ca="prof-pick" data-n="'+esc(x.nom)+'">'+esc(x.nom)+'</button>').join('')+'</div>');}
 function setProf(n){UI.prof=n;try{localStorage.setItem('voeux.prof',n);}catch(e){}}
 const reseauOf=r=>s_(r.Reseau).trim()||profils()[0].nom;
 const dateOf=r=>UI.ctype==='rem'?r.DateRemerciement:r.DateEnvoi;
@@ -1808,6 +1838,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
     grist.ready({requiredAccess:'full'});
     const n=await ensureSchema();
     await refresh(true);
+    if(!profChosen())openProfAsk();
     if(n)toast('Tables créées dans le document Grist ('+n+' opération(s))');
     setInterval(()=>{if(document.visibilityState==='visible'&&$('#modalBg').style.display!=='flex'&&$('#printLayer').style.display!=='flex'&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))refresh(true);},60000);
   }catch(e){console.error(e);$('#wbody').innerHTML='<div class="warn"><b>Impossible d’initialiser le widget.</b><br>'+esc(e.message||e)+'<br>Vérifiez que le widget est ajouté à une vue Grist avec l’accès « Accès complet au document ».</div>';}
