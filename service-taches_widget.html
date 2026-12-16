@@ -312,6 +312,29 @@ const GristAPI = {
         {id:"Telephone", fields:{label:"Telephone", type:"Text"}},
         {id:"Projet", fields:{label:"Projet", type:"Ref:Projets"}}
       ],
+      PlanSIG:[
+        {id:"Projet", fields:{label:"Projet", type:"Ref:Projets"}},
+        {id:"Nom", fields:{label:"Nom", type:"Text"}},
+        {id:"DateDebut", fields:{label:"DateDebut", type:"Date"}},
+        {id:"DateFin", fields:{label:"DateFin", type:"Date"}},
+        {id:"Mission", fields:{label:"Mission", type:"Text"}},
+        {id:"OIM", fields:{label:"OIM", type:"Text"}},
+        {id:"ObjectifCom", fields:{label:"ObjectifCom", type:"Text"}},
+        {id:"ObjectifTerritorial", fields:{label:"ObjectifTerritorial", type:"Text"}},
+        {id:"Description", fields:{label:"Description", type:"Text"}},
+        {id:"Public", fields:{label:"Public", type:"Text"}},
+        {id:"Levier", fields:{label:"Levier", type:"Text"}},
+        {id:"Service", fields:{label:"Service", type:"Text"}},
+        {id:"Budget", fields:{label:"Budget", type:"Numeric"}},
+        {id:"Realise", fields:{label:"Realise", type:"Bool"}},
+        {id:"Indicateurs", fields:{label:"Indicateurs", type:"Text"}},
+        {id:"Resultats", fields:{label:"Resultats", type:"Text"}},
+        {id:"Copie", fields:{label:"Copie", type:"Text"}}
+      ],
+      ListesSIG:[
+        {id:"Liste", fields:{label:"Liste", type:"Text"}},
+        {id:"Valeur", fields:{label:"Valeur", type:"Text"}}
+      ],
       ServicesEDL:[
         {id:"Nom", fields:{label:"Nom", type:"Text"}},
         {id:"Email", fields:{label:"Email", type:"Text"}}
@@ -425,7 +448,7 @@ function todayISO(){ return new Date().toISOString().slice(0,10); }
 /* =========================================================
    ETAT LOCAL (cache)
 ========================================================= */
-const STATE = { dossiers:[], taches:[], notes:[], modeles:[], modeleTaches:[], projets:[], indicateurs:[], statsManuelles:[], bilansThematiques:[], contacts:[], agents:[], categories:[], parametres:[], axes:[], servicesEdl:[], loaded:false };
+const STATE = { dossiers:[], taches:[], notes:[], modeles:[], modeleTaches:[], projets:[], indicateurs:[], statsManuelles:[], bilansThematiques:[], contacts:[], agents:[], categories:[], parametres:[], axes:[], servicesEdl:[], planSig:[], listesSig:[], sigPret:false, loaded:false };
 
 async function refreshAll(){
   const [dossiers, taches, notes, modeles, modeleTaches, projets, indicateurs, statsManuelles, bilansThematiques, contacts, agents, categories, parametres, axes, servicesEdl] = await Promise.all([
@@ -460,6 +483,11 @@ async function refreshAll(){
   STATE.parametres = parametres;
   STATE.axes = axes;
   STATE.servicesEdl = servicesEdl;
+  // Tables du Plan SIG : leur absence ne doit pas bloquer le reste de l'application.
+  try{
+    [STATE.planSig, STATE.listesSig] = await Promise.all([GristAPI.getRecords("PlanSIG"), GristAPI.getRecords("ListesSIG")]);
+    STATE.sigPret = true;
+  }catch(e){ STATE.planSig = []; STATE.listesSig = []; STATE.sigPret = false; }
   STATE.loaded = true;
 
   // Repeupler les listes dynamiques (agents/catégories/nom du service) à partir de Grist
@@ -1485,6 +1513,7 @@ function renderProjets(){
             </div>
             <div style="display:flex;gap:8px;">
               <button class="btn small secondary" onclick="openEditProjetModal(${p.id})">Modifier</button>
+              <button class="btn small secondary" onclick="ouvrirLigneSig(${p.id})">📋 Ligne SIG</button>
               <button class="btn small ghost" onclick="tacheFilters={agent:'',dossier:'',projet:'${p.id}',statut:''};currentTab='taches';render();">Voir les tâches</button>
             </div>
           </div>
@@ -1777,6 +1806,10 @@ function openEditProjetModal(id){
       </div>
 
       <hr style="margin:18px 0;border:none;border-top:1px solid var(--gris-bord)">
+      <strong>Plan de communication SIG</strong>
+      <div id="peSig" data-projet="${id}" style="margin:8px 0;">${sigBlocHtml(id)}</div>
+      <button type="button" class="btn small secondary" id="peLigneSig">📋 Ligne SIG</button>
+      <hr style="margin:18px 0;border:none;border-top:1px solid var(--gris-bord)">
       <strong>Contacts</strong>
       <div id="peContacts" style="margin-top:10px;"></div>
       <div class="row">
@@ -1798,6 +1831,17 @@ function openEditProjetModal(id){
   document.body.appendChild(bg);
 
   renderProjetContacts(id);
+  document.getElementById('peLigneSig').onclick = ()=>{
+    const l = sigLignes(id)[0];
+    openSigModal(l ? l.id : null, id, {
+      Nom: document.getElementById('peNom').value,
+      DateReference: toGristDate(document.getElementById('peDate').value),
+      Categorie: document.getElementById('peCategorie').value,
+      Modele: Number(document.getElementById('peModele').value)||0,
+      Axe: Number(document.getElementById('peAxe').value)||0,
+      Statut: document.getElementById('peStatut').value
+    });
+  };
   document.getElementById('pcAdd').onclick = async ()=>{
     const nom = document.getElementById('pcNom').value.trim();
     if(!nom) return;
@@ -1892,6 +1936,9 @@ function openEditProjetModal(id){
         await GristAPI.updateRecord("Projets", id, sans);
         avertissement = ` Les champs « demande presse » n'ont PAS été enregistrés (${e1.message}).`;
       }
+      // Projet clôturé : ses lignes SIG passent à « réalisée » (et seront signalées à recopier).
+      if(fields.Statut==="Clos" && f.Statut!=="Clos")
+        for(const l of sigLignes(id)) await GristAPI.updateRecord("PlanSIG", l.id, {Realise: true});
       await refreshAll();
       bg.remove();
       renderProjets();
@@ -1901,13 +1948,14 @@ function openEditProjetModal(id){
 
   document.getElementById('peDelete').onclick = async ()=>{
     const supprimerTaches = nbTaches>0 ? confirm(`Ce projet a ${nbTaches} tâche(s) rattachée(s). Cliquez sur OK pour les supprimer aussi, ou Annuler pour les détacher et les garder.`) : false;
-    if(!confirm("Confirmer la suppression du projet ?")) return;
+    if(!confirm("Confirmer la suppression du projet (et de ses lignes SIG dans cette application) ?")) return;
     try{
       const taches = tachesForProjet(id);
       for(const t of taches){
         if(supprimerTaches) await GristAPI.deleteRecord("Taches", t.id);
         else await GristAPI.updateRecord("Taches", t.id, {Projet: null});
       }
+      for(const l of sigLignes(id)) await GristAPI.deleteRecord("PlanSIG", l.id);
       await GristAPI.deleteRecord("Projets", id);
       await refreshAll();
       bg.remove();
@@ -2115,6 +2163,7 @@ function renderFilmAnnee(){
 
         return `
         <h2 style="font-family:Georgia,serif;margin-top:28px;">${annee}</h2>
+        ${sigBandeauAnnee(annee)}
         ${moisTries.map(moisIdx=>{
           const projets = parMois[moisIdx].sort((a,b)=>(b.fields.DateReference||0)-(a.fields.DateReference||0));
           const libelleMois = moisIdx==="?" ? "Sans date" : MOIS_FR[Number(moisIdx)];
@@ -2134,10 +2183,12 @@ function renderFilmAnnee(){
                 <div style="display:flex;gap:8px;">
                   <button class="btn small secondary" onclick="openEditProjetModal(${p.id})">Modifier</button>
                   <button class="btn small ghost" onclick="exportProjetOdt(${p.id})">📄 ODT</button>
+                  ${sigLignes(p.id).length ? '' : `<button class="btn small secondary" onclick="ouvrirLigneSig(${p.id})">📋 Ligne SIG</button>`}
                   <button class="btn small ghost" onclick="tacheFilters={agent:'',dossier:'',projet:'${p.id}',statut:''};currentTab='taches';render();">Voir les tâches</button>
                 </div>
               </div>
               ${p.fields.Bilan ? `<p class="muted" style="margin-top:8px;font-size:.85rem;">${p.fields.Bilan}</p>` : ''}
+              ${sigBlocHtml(p.id, true)}
               <div class="bar-row" style="margin-top:10px;">
                 <div class="lbl">${termine}/${taches.length} tâches terminées</div>
                 <div class="bar-track"><div class="bar-fill" style="width:${taches.length?termine/taches.length*100:0}%; background:var(--ok)"></div></div>
@@ -2458,6 +2509,8 @@ function renderParametres(){
       <button class="btn secondary small" id="paSeAdd" style="margin-top:8px;">+ Ajouter le service</button>
     </div>
 
+    ${sigReglagesHtml()}
+
     <div class="card">
       <strong>Modèle de mail — Saisine EDL</strong>
       <p class="sub" style="margin-top:2px;">
@@ -2478,6 +2531,7 @@ function renderParametres(){
   renderParametresAgents();
   renderParametresCategories();
   renderParametresServicesEdl();
+  sigBrancherReglages();
 
   document.getElementById('paSaveService').onclick = async ()=>{
     const nom = document.getElementById('paNomService').value.trim();
@@ -2789,6 +2843,261 @@ function downloadPlanComXlsx(year){
     ];
   });
   downloadXlsx(`Plan-communication-${year}.xlsx`, "Plan de communication", header, rows);
+}
+
+/* =========================================================
+   PLAN SIG — une ligne par action, à coller dans le Grist du SIG
+========================================================= */
+// Ordre EXACT des colonnes du Grist SIG (Région et Département sont remplies automatiquement).
+const SIG_COLS = [
+  {id:"Nom", label:"Nom de l'activation", type:"text"},
+  {id:"DateDebut", label:"Date de début", type:"date"},
+  {id:"DateFin", label:"Date de fin", type:"date"},
+  {id:"Mission", label:"Mission essentielle", type:"one", liste:"Mission"},
+  {id:"OIM", label:"Objet interministériel", type:"one", liste:"OIM"},
+  {id:"ObjectifCom", label:"Objectif de communication", type:"one", liste:"ObjectifCom"},
+  {id:"ObjectifTerritorial", label:"Objectif territorial", type:"long"},
+  {id:"Description", label:"Description de l'action", type:"long"},
+  {id:"Public", label:"Public cible", type:"multi", liste:"Public"},
+  {id:"Levier", label:"Levier", type:"one", liste:"Levier"},
+  {id:"Service", label:"Service pilote", type:"multi", liste:"Service"},
+  {id:"Budget", label:"Budget (€)", type:"number"},
+  {id:"Realise", label:"Statut : action réalisée", type:"bool"},
+  {id:"Indicateurs", label:"Indicateurs de performance", type:"long"},
+  {id:"Resultats", label:"Résultats et retombées", type:"long"}
+];
+const SIG_LISTES = {Mission:"Missions essentielles", OIM:"Objets interministériels (OIM)", ObjectifCom:"Objectifs de communication", Public:"Publics cibles", Levier:"Leviers", Service:"Services pilotes"};
+const SIG_DEFAUTS = {
+  ObjectifCom:["Attribution","Compréhension","Mémorisation"],
+  Levier:["Owned_Site internet","Owned_Réseaux sociaux","Owned_CRM","Owned_Applications mobile","Owned_Réseau physique","Owned_Réseau digital",
+    "Earned_Partenariats","Earned_Collaborations","Earned_Retombées Presse (CP, DP, Conférence de presse)","Earned_Evenements",
+    "Earned_Colloques_Conférences_scientifiques_académiques","Earned_Influence","Paid_Média","Paid_Opérations spéciales","Paid_Influence"]
+};
+const SIG_ENVELOPPE = 24000; // enveloppe 2027 par département, dédiée à la promotion des OIM
+
+function esc(s){ return String(s??"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function sigListe(nom){
+  const v = STATE.listesSig.filter(r=>r.fields.Liste===nom).map(r=>r.fields.Valeur).filter(Boolean);
+  return v.length ? v : (SIG_DEFAUTS[nom]||[]);
+}
+function sigMulti(v){ return String(v||"").split("\n").map(x=>x.trim()).filter(Boolean); }
+function sigFormatDate(){ try{ return localStorage.getItem("sigFormatDate") || "fr"; }catch(e){ return "fr"; } }
+
+function sigCellule(col, f){
+  let v = f[col.id];
+  if(col.type==="date"){
+    const iso = fromGristDate(v);
+    v = !iso ? "" : (sigFormatDate()==="iso" ? iso : iso.split("-").reverse().join("/"));
+  } else if(col.type==="bool"){
+    v = v ? "true" : "false";
+  } else if(col.type==="multi"){
+    v = sigMulti(v).map(x=>/[,"]/.test(x) ? '"'+x.replace(/"/g,'""')+'"' : x).join(",");
+  }
+  v = String(v??"").replace(/[\t\r\n]+/g," ").trim();
+  return v.startsWith('"') ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+function sigLigne(f){ return SIG_COLS.map(c=>sigCellule(c,f)).join("\t"); }
+function sigManquants(f){
+  const facultatifs = ["Realise","Budget","Resultats"];
+  const m = SIG_COLS.filter(c=>!facultatifs.includes(c.id) && !f[c.id]).map(c=>c.label);
+  if(f.Budget===null || f.Budget===undefined || f.Budget==="") m.push("Budget (0 si gratuit)");
+  if(f.Realise && !f.Resultats) m.push("Résultats et retombées");
+  return m;
+}
+
+// Copie : execCommand fonctionne dans l'iframe du widget, là où l'API Clipboard peut être bloquée.
+function sigCopierTexte(texte){
+  const ta = document.createElement('textarea');
+  ta.value = texte; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){}
+  ta.remove();
+  if(!ok) sigAfficherManuel(texte);
+  return ok;
+}
+function sigAfficherManuel(texte){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal"><span class="close" onclick="this.closest('.modal-bg').remove()">✕</span>
+    <h2>Copie manuelle</h2><p class="sub">La copie automatique est bloquée : faites Ctrl+C sur le texte sélectionné.</p>
+    <textarea id="sigManuel" style="min-height:140px;" readonly>${esc(texte)}</textarea></div>`;
+  document.body.appendChild(bg);
+  document.getElementById('sigManuel').select();
+}
+
+async function sigCopier(ids){
+  const lignes = STATE.planSig.filter(l=>ids.includes(l.id))
+    .sort((a,b)=>(a.fields.DateDebut||0)-(b.fields.DateDebut||0));
+  if(!lignes.length){ toast("Cochez au moins une ligne.", true); return; }
+  if(!sigCopierTexte(lignes.map(l=>sigLigne(l.fields)).join("\n"))) return;
+  try{
+    for(const l of lignes) await GristAPI.updateRecord("PlanSIG", l.id, {Copie: sigLigne(l.fields)});
+    await refreshAll(); sigRafraichir();
+    toast(`${lignes.length} ligne(s) copiée(s) : cliquez sur la case « Nom de l'activation » dans le Grist du SIG, puis Ctrl+V.`);
+  }catch(e){ toast(e.message, true); }
+}
+
+function sigLignes(projetId){
+  return STATE.planSig.filter(l=>l.fields.Projet===projetId).sort((a,b)=>(a.fields.DateDebut||0)-(b.fields.DateDebut||0));
+}
+function sigEtat(l){
+  const m = sigManquants(l.fields);
+  const etat = !l.fields.Copie ? '<span class="chip st-afaire">À copier</span>'
+    : (l.fields.Copie===sigLigne(l.fields) ? '<span class="chip st-termine">Copiée</span>'
+    : '<span class="chip st-attente">Modifiée depuis la copie</span>');
+  return etat + (m.length ? ` <span class="muted" style="font-size:.75rem;">Manque : ${esc(m.join(", "))}</span>` : '');
+}
+// Lignes SIG d'un projet (fiche projet et Film de l'année).
+function sigBlocHtml(projetId, detail){
+  return sigLignes(projetId).map(l=>`<div style="padding:8px 0;border-top:1px solid #eef0f5;">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;">
+      <div><strong>SIG</strong> — ${esc(l.fields.Nom)}</div>
+      <div style="white-space:nowrap;"><button type="button" class="btn small ghost" onclick="openSigModal(${l.id})">Compléter</button>
+        <button type="button" class="btn small secondary" onclick="sigCopier([${l.id}])">📋 Copier la ligne</button></div>
+    </div>
+    <div style="margin-top:4px;">${sigEtat(l)}</div>
+    ${detail ? `<details style="margin-top:4px;font-size:.82rem;"><summary>Voir la ligne</summary><table>${SIG_COLS.map(c=>
+      `<tr><td class="muted">${c.label}</td><td>${esc(c.type==="bool" ? (l.fields[c.id]?"Réalisée":"À venir") : sigCellule(c,l.fields))}</td></tr>`).join("")}</table></details>` : ''}
+  </div>`).join("");
+}
+// Bouton « Ligne SIG » : ouvre la ligne existante du projet, sinon en prépare une.
+function ouvrirLigneSig(projetId){
+  const l = sigLignes(projetId)[0];
+  openSigModal(l ? l.id : null, projetId);
+}
+// Préremplissage à partir du projet ; `saisie` = valeurs de la fiche pas encore enregistrées.
+function sigDepuisProjet(p, saisie){
+  const x = Object.assign({}, p.fields, saisie||{});
+  const axe = STATE.axes.find(a=>a.id===x.Axe);
+  const type = `${x.Modele ? modeleNom(x.Modele) : ''} ${x.Categorie||''}`.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+  const regle = [["presse","Earned_Retombées Presse"],["site internet","Owned_Site internet"],["digitale","Owned_Réseaux sociaux"],["ceremonie","Earned_Evenements"],["patrimoine","Earned_Evenements"]]
+    .find(([mot])=>type.includes(mot));
+  const levier = regle ? sigListe("Levier").find(v=>v.startsWith(regle[1])) : "";
+  const service = sigListe("Service").find(v=>v.toLowerCase().includes(NOM_SERVICE.toLowerCase())) || "";
+  return {Projet:p.id, Nom:x.Nom, DateDebut:x.DateReference, DateFin:x.DateReference, Realise:x.Statut==="Clos",
+    ObjectifTerritorial: axe ? (axe.fields.Objectif||"") : "", Levier: levier||"", Service: service};
+}
+function sigRafraichir(){
+  const fiche = document.getElementById('peSig');
+  if(fiche) fiche.innerHTML = sigBlocHtml(Number(fiche.dataset.projet));
+  if(currentTab==="film") renderFilmAnnee();
+}
+// Film de l'année : toutes les lignes de l'année (projets actifs compris) et budget saisi.
+function sigBandeauAnnee(annee){
+  const l = STATE.planSig.filter(x=>fromGristDate(x.fields.DateDebut).slice(0,4)===annee);
+  if(!l.length) return '';
+  const budget = l.reduce((s,x)=>s+(Number(x.fields.Budget)||0),0);
+  return `<div class="card no-print"><button class="btn secondary" onclick="sigCopier([${l.map(x=>x.id)}])">📋 Copier les ${l.length} ligne(s) SIG ${annee} (projets en cours compris)</button>
+    <p class="sub" style="margin:8px 0 0 0;">Budget saisi : <b>${budget.toLocaleString('fr-FR')} €</b>${annee==="2027" ? ` sur ${SIG_ENVELOPPE.toLocaleString('fr-FR')} € (enveloppe OIM)` : ''}</p></div>`;
+}
+function sigReglagesHtml(){
+  if(!STATE.sigPret) return `<div class="card"><strong>Ligne SIG</strong><p class="sub">Deux tables sont à créer dans Grist.</p><button class="btn" onclick="provisionTables()">⚙ Créer les tables</button></div>`;
+  return `<div class="card"><strong>Ligne SIG — listes de choix</strong>
+    <p class="sub">Une valeur par ligne, écrite exactement comme dans le Grist du SIG.</p>
+    ${Object.entries(SIG_LISTES).map(([k,lib])=>`<label>${lib}</label><textarea id="sigL_${k}" style="min-height:90px;">${esc(sigListe(k).join("\n"))}</textarea>`).join("")}
+    <label>Format des dates copiées</label><select id="sigFmt"><option value="fr">JJ/MM/AAAA</option><option value="iso" ${sigFormatDate()==="iso"?'selected':''}>AAAA-MM-JJ</option></select>
+    <div style="margin-top:12px;"><button class="btn" id="sigSaveListes">Enregistrer</button></div></div>`;
+}
+function sigBrancherReglages(){
+  const b = document.getElementById('sigSaveListes');
+  if(!b) return;
+  document.getElementById('sigFmt').onchange = e=>{ try{ localStorage.setItem("sigFormatDate", e.target.value); }catch(err){} };
+  b.onclick = async ()=>{
+    try{
+      const actions = STATE.listesSig.map(r=>['RemoveRecord','ListesSIG',r.id]);
+      Object.keys(SIG_LISTES).forEach(k=>sigMulti(document.getElementById('sigL_'+k).value)
+        .forEach(v=>actions.push(['AddRecord','ListesSIG',null,{Liste:k, Valeur:v}])));
+      if(actions.length) await grist.docApi.applyUserActions(actions);
+      await refreshAll(); renderParametres(); toast("Listes enregistrées.");
+    }catch(e){ toast(e.message, true); }
+  };
+}
+
+function sigChamp(col, f){
+  const v = f[col.id], id = 'sig_'+col.id;
+  if(col.type==="bool") return `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="${id}" style="width:auto;" ${v?'checked':''}> ${col.label}</label>`;
+  let h = `<label>${col.label}</label>`;
+  if(col.type==="date") return h+`<input type="date" id="${id}" value="${fromGristDate(v)}">`;
+  if(col.type==="number") return h+`<input type="number" id="${id}" min="0" step="any" value="${v??''}">`;
+  if(col.type==="long") return h+`<textarea id="${id}">${esc(v)}</textarea>`;
+  if(col.type==="text") return h+`<input type="text" id="${id}" value="${esc(v)}">`;
+  const liste = sigListe(col.liste);
+  if(col.type==="one"){
+    if(!liste.length) return h+`<input type="text" id="${id}" value="${esc(v)}" placeholder="libellé exact (liste à renseigner)">`;
+    const tous = v && !liste.includes(v) ? [v, ...liste] : liste;
+    return h+`<select id="${id}"><option value="">— choisir —</option>${tous.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join("")}</select>`;
+  }
+  if(!liste.length) return h+`<textarea id="${id}" placeholder="un libellé exact par ligne (liste à renseigner)">${esc(v)}</textarea>`;
+  const coches = sigMulti(v);
+  return h+`<div id="${id}" style="max-height:130px;overflow:auto;border:1px solid var(--gris-bord);border-radius:6px;padding:4px 10px;">${[...new Set([...liste,...coches])].map(x=>
+    `<label style="display:flex;gap:6px;margin:3px 0;"><input type="checkbox" style="width:auto;" value="${esc(x)}" ${coches.includes(x)?'checked':''}> ${esc(x)}</label>`).join("")}</div>`;
+}
+
+function openSigModal(id, projetId, saisie){
+  if(!STATE.sigPret){ toast("Créez d'abord les tables (onglet Paramètres).", true); return; }
+  const l = id ? STATE.planSig.find(x=>x.id===id) : null;
+  const p = projetId ? STATE.projets.find(x=>x.id===projetId) : null;
+  // Le Bilan n'est volontairement pas repris : il peut contenir des extraits de mails et des coordonnées.
+  const f = l ? l.fields : (p ? sigDepuisProjet(p, saisie) : {});
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal" style="max-width:680px;">
+    <span class="close" onclick="this.closest('.modal-bg').remove()">✕</span>
+    <h2>${l ? "Modifier la ligne SIG" : "Nouvelle ligne SIG"}</h2>
+    ${SIG_COLS.map(c=>sigChamp(c,f)).join("")}
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn" id="sigSaveCopy">Enregistrer et copier</button>
+      <button class="btn secondary" id="sigSave">Enregistrer</button>
+      ${l ? '<button class="btn ghost" id="sigDup">+ Autre action (dupliquer)</button><button class="btn danger" id="sigDel">Supprimer</button>' : ''}
+    </div></div>`;
+  document.body.appendChild(bg);
+
+  const lire = ()=>{
+    const out = {Projet: f.Projet || 0};
+    SIG_COLS.forEach(c=>{
+      const el = bg.querySelector('#sig_'+c.id);
+      if(c.type==="bool") out[c.id] = el.checked;
+      else if(c.type==="date") out[c.id] = toGristDate(el.value);
+      else if(c.type==="number") out[c.id] = el.value==="" ? null : Number(el.value);
+      else if(el.tagName==="DIV") out[c.id] = [...el.querySelectorAll('input:checked')].map(i=>i.value).join("\n");
+      else out[c.id] = el.value.trim();
+    });
+    return out;
+  };
+  const finir = async msg=>{ await refreshAll(); bg.remove(); sigRafraichir(); toast(msg); };
+  const enregistrer = async copier=>{
+    const fields = lire();
+    if(!fields.Nom){ toast("Le nom de l'activation est requis.", true); return; }
+    if(fields.DateDebut && fields.DateFin && fields.DateFin<fields.DateDebut){ toast("La date de fin précède la date de début.", true); return; }
+    let copie = false;
+    if(copier) copie = sigCopierTexte(sigLigne(fields)); // avant tout await, pour garder le geste du clic
+    if(copie) fields.Copie = sigLigne(fields);
+    try{
+      if(l) await GristAPI.updateRecord("PlanSIG", l.id, fields);
+      else await GristAPI.addRecord("PlanSIG", fields);
+      await finir(copie ? "Ligne enregistrée et copiée." : "Ligne enregistrée.");
+    }catch(e){ toast(e.message, true); }
+  };
+  // Le bilan n'est repris que sur demande : il peut contenir des extraits de mails et des coordonnées.
+  const projet = STATE.projets.find(x=>x.id===f.Projet);
+  if(projet && projet.fields.Bilan) ["Description","Resultats"].forEach(k=>{
+    const b = document.createElement('button'); b.type='button'; b.className='btn small ghost'; b.textContent='↧ Reprendre le bilan du projet'; b.style.marginTop='4px';
+    const zone = bg.querySelector('#sig_'+k);
+    b.onclick = ()=>{ zone.value = projet.fields.Bilan; };
+    zone.after(b);
+  });
+  bg.querySelector('#sigSave').onclick = ()=>enregistrer(false);
+  bg.querySelector('#sigSaveCopy').onclick = ()=>enregistrer(true);
+  if(l){
+    bg.querySelector('#sigDup').onclick = async ()=>{
+      try{ const d = lire(); d.Nom += " (copie)"; await GristAPI.addRecord("PlanSIG", d); await finir("Ligne dupliquée."); }
+      catch(e){ toast(e.message, true); }
+    };
+    bg.querySelector('#sigDel').onclick = async ()=>{
+      if(!confirm("Supprimer cette ligne de votre application ? (Le Grist du SIG n'est pas modifié.)")) return;
+      try{ await GristAPI.deleteRecord("PlanSIG", l.id); await finir("Ligne supprimée."); }
+      catch(e){ toast(e.message, true); }
+    };
+  }
 }
 
 /* =========================================================
