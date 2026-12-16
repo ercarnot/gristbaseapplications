@@ -850,7 +850,7 @@ function render(){
   '<div class="wtabs">'+TABS.map(([k,l])=>'<span class="wtab'+(tab===k?' on':'')+'" data-step="'+(k==='envoi'?'inviter':k)+'">'+l+(k==='reponses'&&pendingReps().length?' <b class="dot">'+pendingReps().length+'</b>':'')+'</span>').join('')+'</div>'+
   '<div class="ribbon">'+ribbon()+'</div>'+
   '<div class="wbody" id="wbody"></div>'+
-  '<div class="statusbar"><span>'+T.n+' invités</span><span>'+T.pres+' présents</span><span>'+T.exc+' excusés</span><span>'+T.sans+' sans réponse</span><span style="margin-left:auto">✔ '+esc(UI.syncInfo)+' · <a href="#" data-act="refresh">Actualiser</a></span></div>';
+  '<div class="statusbar"><span>'+T.n+' invités</span><span>'+T.pres+' présents</span><span>'+T.exc+' excusés</span><span>'+T.sans+' sans réponse</span><span style="margin-left:auto">Version : 16/12 – 09h10 (campagnes) · ✔ '+esc(UI.syncInfo)+' · <a href="#" data-act="refresh">Actualiser</a></span></div>';
   const m=$('#wbody');
   if(!netCamps().length&&!UI.allCamps&&!['camps','cartes','cfg'].includes(UI.step))m.innerHTML='<h1 class="wh">Aucune campagne pour le réseau « '+esc(profNow().nom)+' »</h1><p class="lead">Créez une campagne (invitation à un événement, vœux…) pour commencer. Les cartes de vœux restent disponibles dans leur onglet.</p><div class="row"><button class="b" data-ca="new">Nouvelle campagne…</button></div>';
   else if(UI.step==='liste')rListe(m);
@@ -1619,7 +1619,7 @@ async function saveProfils(a){await setPar('profils',JSON.stringify(a));}
 function profNow(){const L=profils();let n=UI.prof;if(!n){try{n=localStorage.getItem('voeux.prof')||'';}catch(e){}}
   return L.find(x=>x.nom===n)||L[0];}
 function profChosen(){if(UI.prof)return true;try{return !!localStorage.getItem('voeux.prof');}catch(e){return false;}}
-function openProfAsk(){modal('<h2>Pour qui travaillez-vous ?</h2><p class="small muted">Ce choix règle les campagnes affichées, la signature et l’expéditeur des envois, et les cartes de vœux. Vous pourrez le changer à tout moment en haut à droite.</p><div style="display:flex;flex-direction:column;gap:8px">'+profils().map(x=>'<button class="b'+(x.nom===profNow().nom?'':' sec')+'" data-ca="prof-pick" data-n="'+esc(x.nom)+'">'+esc(x.nom)+'</button>').join('')+'</div>');}
+function openProfAsk(){modal('<h2>Pour qui travaillez-vous ?</h2><p class="small muted">Ce choix règle les campagnes affichées, la signature et l’expéditeur des envois, et les cartes de vœux. Vous pourrez le changer à tout moment en haut à droite.</p><div style="display:flex;flex-direction:column;gap:8px">'+profils().map(x=>'<button class="b'+(x.nom===profNow().nom?'':' sec')+'" data-ca="prof-pick" data-n="'+esc(x.nom)+'">'+esc(x.nom)+(profChosen()&&x.nom===profNow().nom?' <small style="font-weight:400">(dernier choix)</small>':'')+'</button>').join('')+'</div>');}
 function setProf(n){UI.prof=n;try{localStorage.setItem('voeux.prof',n);}catch(e){}}
 const reseauOf=r=>s_(r.Reseau).trim()||profils()[0].nom;
 const dateOf=r=>UI.ctype==='rem'?r.DateRemerciement:r.DateEnvoi;
@@ -1838,7 +1838,7 @@ document.addEventListener('change',async ev=>{const t=ev.target;
     grist.ready({requiredAccess:'full'});
     const n=await ensureSchema();
     await refresh(true);
-    if(!profChosen())openProfAsk();
+    openProfAsk();
     if(n)toast('Tables créées dans le document Grist ('+n+' opération(s))');
     setInterval(()=>{if(document.visibilityState==='visible'&&$('#modalBg').style.display!=='flex'&&$('#printLayer').style.display!=='flex'&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))refresh(true);},60000);
   }catch(e){console.error(e);$('#wbody').innerHTML='<div class="warn"><b>Impossible d’initialiser le widget.</b><br>'+esc(e.message||e)+'<br>Vérifiez que le widget est ajouté à une vue Grist avec l’accès « Accès complet au document ».</div>';}
