@@ -329,7 +329,10 @@ const GristAPI = {
         {id:"Realise", fields:{label:"Realise", type:"Bool"}},
         {id:"Indicateurs", fields:{label:"Indicateurs", type:"Text"}},
         {id:"Resultats", fields:{label:"Resultats", type:"Text"}},
-        {id:"Copie", fields:{label:"Copie", type:"Text"}}
+        {id:"Copie", fields:{label:"Copie", type:"Text"}},
+        {id:"Origine", fields:{label:"Origine", type:"Text"}},
+        {id:"Source", fields:{label:"Source", type:"Text"}},
+        {id:"AValider", fields:{label:"AValider", type:"Text"}}
       ],
       ListesSIG:[
         {id:"Liste", fields:{label:"Liste", type:"Text"}},
@@ -2149,6 +2152,7 @@ function renderFilmAnnee(){
   view.innerHTML = `
     <h1>Film de l'année</h1>
     <p class="sub">Rétrospective des projets clôturés, mois par mois — vos temps forts ⭐ ressortent en priorité.</p>
+    ${sigPanneau()}
     ${clos.length===0 ? '<div class="card"><p class="empty">Aucun projet clos pour l\'instant. Passez un projet en statut « Clos » depuis l\'onglet Projets pour qu\'il apparaisse ici.</p></div>' :
       annees.map(annee=>{
         const projetsAnnee = parAnnee[annee];
@@ -2928,14 +2932,17 @@ function sigAfficherManuel(texte){
 }
 
 async function sigCopier(ids){
-  const lignes = STATE.planSig.filter(l=>ids.includes(l.id))
+  const choisies = STATE.planSig.filter(l=>ids.includes(l.id));
+  const ecartees = choisies.filter(l=>sigAValider(l.fields).length).length;
+  if(ecartees && ecartees===choisies.length){ toast("À valider avant de copier.", true); return; }
+  const lignes = choisies.filter(l=>!sigAValider(l.fields).length)
     .sort((a,b)=>(a.fields.DateDebut||0)-(b.fields.DateDebut||0));
   if(!lignes.length){ toast("Cochez au moins une ligne.", true); return; }
   if(!sigCopierTexte(lignes.map(l=>sigLigne(l.fields)).join("\n"))) return;
   try{
     for(const l of lignes) await GristAPI.updateRecord("PlanSIG", l.id, {Copie: sigLigne(l.fields)});
     await refreshAll(); sigRafraichir();
-    toast(`${lignes.length} ligne(s) copiée(s) : cliquez sur la case « Nom de l'activation » dans le Grist du SIG, puis Ctrl+V.`);
+    toast(`${lignes.length} ligne(s) copiée(s) : cliquez sur la case « Nom de l'activation » dans le Grist du SIG, puis Ctrl+V.${ecartees ? ` ${ecartees} ligne(s) à valider laissée(s) de côté.` : ''}`);
   }catch(e){ toast(e.message, true); }
 }
 
@@ -2944,6 +2951,9 @@ function sigLignes(projetId){
 }
 function sigEtat(l){
   const m = sigManquants(l.fields);
+  if(sigAValider(l.fields).length) return '<span class="chip st-attente">À valider</span>'
+    + (/^Doublon/.test(sigAValider(l.fields)[0]) ? ` <span class="muted" style="font-size:.75rem;">${esc(sigAValider(l.fields)[0])}</span>` : '')
+    + (m.length ? ` <span class="muted" style="font-size:.75rem;">Manque : ${esc(m.join(", "))}</span>` : '');
   const etat = !l.fields.Copie ? '<span class="chip st-afaire">À copier</span>'
     : (l.fields.Copie===sigLigne(l.fields) ? '<span class="chip st-termine">Copiée</span>'
     : '<span class="chip st-attente">Modifiée depuis la copie</span>');
@@ -2951,13 +2961,17 @@ function sigEtat(l){
 }
 // Lignes SIG d'un projet (fiche projet et Film de l'année).
 function sigBlocHtml(projetId, detail){
-  return sigLignes(projetId).map(l=>`<div style="padding:8px 0;border-top:1px solid #eef0f5;">
+  return sigBlocLignes(sigLignes(projetId), detail);
+}
+function sigBlocLignes(lignes, detail){
+  return lignes.map(l=>`<div style="padding:8px 0;border-top:1px solid #eef0f5;">
     <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;">
       <div><strong>SIG</strong> — ${esc(l.fields.Nom)}</div>
-      <div style="white-space:nowrap;"><button type="button" class="btn small ghost" onclick="openSigModal(${l.id})">Compléter</button>
+      <div style="white-space:nowrap;"><button type="button" class="btn small ghost" onclick="openSigModal(${l.id})">${sigAValider(l.fields).length ? 'Valider' : 'Compléter'}</button>
         <button type="button" class="btn small secondary" onclick="sigCopier([${l.id}])">📋 Copier la ligne</button></div>
     </div>
     <div style="margin-top:4px;">${sigEtat(l)}</div>
+    ${l.fields.Origine ? `<div class="muted" style="font-size:.75rem;">Origine : ${esc(l.fields.Origine)}${/^https?:\/\//.test(l.fields.Source||"") ? ` — <a href="${esc(l.fields.Source)}" target="_blank" rel="noopener">source</a>` : (l.fields.Source ? ' — '+esc(l.fields.Source) : '')}</div>` : ''}
     ${detail ? `<details style="margin-top:4px;font-size:.82rem;"><summary>Voir la ligne</summary><table>${SIG_COLS.map(c=>
       `<tr><td class="muted">${c.label}</td><td>${esc(c.type==="bool" ? (l.fields[c.id]?"Réalisée":"À venir") : sigCellule(c,l.fields))}</td></tr>`).join("")}</table></details>` : ''}
   </div>`).join("");
@@ -2978,6 +2992,132 @@ function sigDepuisProjet(p, saisie){
   const service = sigListe("Service").find(v=>v.toLowerCase().includes(NOM_SERVICE.toLowerCase())) || "";
   return {Projet:p.id, Nom:x.Nom, DateDebut:x.DateReference, DateFin:x.DateReference, Realise:x.Statut==="Clos",
     ObjectifTerritorial: axe ? (axe.fields.Objectif||"") : "", Levier: levier||"", Service: service};
+}
+
+/* =========================================================
+   ALIMENTATION — propositions « à valider » (pilotage, revue de presse, réseaux sociaux)
+========================================================= */
+// Complète les cases vides par des propositions (règles de mots-clés) et dit lesquelles.
+function sigCompleter(f){
+  const out = Object.assign({}, f), prop = [];
+  const texte = [f.Nom, f.Description, f.ObjectifTerritorial].join(" . ");
+  const t = sigNorm(texte), p = sigProposer(texte);
+  const choisir = (liste, re)=>sigListe(liste).find(v=>re.test(v));
+  const mettre = (k, v)=>{ if(!out[k] && v){ out[k] = v; prop.push(k); } };
+  const numerote = (liste, debut, n)=>choisir(liste, new RegExp("^"+debut+" *"+n+"(?![0-9])","i"));
+  if(p.oim.length) mettre("OIM", numerote("OIM","OIM",p.oim[0].n));
+  mettre("Mission", numerote("Mission","Mission",p.missions[0]||1));
+  const ceremonie = sigTrouve(t,"ceremonie,commemor,voeux,hommage,14 juillet").length;
+  mettre("ObjectifCom", choisir("ObjectifCom", ceremonie ? /^M[ée]mo/i : /^Compr/i));
+  mettre("ObjectifTerritorial", "Faire connaître et comprendre aux habitants des Alpes-de-Haute-Provence l'action de l'État : « "+f.Nom+" ».");
+  const date = fromGristDate(f.DateDebut);
+  mettre("Description", "« "+f.Nom+" », action des services de l'État dans les Alpes-de-Haute-Provence"+(date ? " ("+date.split("-").reverse().join("/")+")" : "")+".");
+  const publics = [["jeune,ecole,lycee,college,etudiant","jeune|scolaire|[ée]tudiant"],["entreprise,artisan,commerce","entreprise|professionnel"],["agricole,agriculteur","agri"],["maire,commune,elu","[ée]lu|collectivit"]]
+    .find(([mots])=>sigTrouve(t,mots).length);
+  mettre("Public", (publics && choisir("Public", new RegExp(publics[1],"i"))) || choisir("Public", /grand public/i) || (sigListe("Public").length ? sigListe("Public")[0] : "Grand public"));
+  const levier = f.Origine==="Réseaux sociaux" ? /R[ée]seaux sociaux/i : (ceremonie ? /Evenements/i : /Presse/i);
+  mettre("Levier", choisir("Levier", levier));
+  mettre("Service", sigListe("Service").find(v=>v.toLowerCase().includes(NOM_SERVICE.toLowerCase())) || NOM_SERVICE);
+  if(out.Budget===null || out.Budget===undefined || out.Budget===""){ out.Budget = 0; prop.push("Budget"); }
+  const l = out.Levier||"";
+  mettre("Indicateurs", /Presse/i.test(l) ? "Nombre de retombées presse" : /sociaux/i.test(l) ? "Portée et interactions des publications" : /Evenement/i.test(l) ? "Nombre de participants et retombées presse" : "Nombre de personnes touchées");
+  if(out.Realise) mettre("Resultats", "Action réalisée ; aucun résultat chiffré consolidé à ce jour.");
+  return {fields:out, prop};
+}
+function sigAValider(f){ return sigMulti(f.AValider); }
+function sigLibelle(k){ const c = SIG_COLS.find(x=>x.id===k); return c ? c.label : k; }
+function sigMemeNom(a,b){ return sigNorm(a)===sigNorm(b); }
+// Doublon probable : dates proches et au moins deux mots significatifs en commun.
+function sigProche(f, lignes){
+  const mots = n=>sigNorm(n).split(" ").filter(m=>m.length>4);
+  const m = mots(f.Nom);
+  return lignes.find(l=>Math.abs((l.fields.DateDebut||0)-(f.DateDebut||0))<=7*86400 && mots(l.fields.Nom).filter(x=>m.includes(x)).length>=2);
+}
+
+function sigFenetre(titre, corps){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal" style="max-width:680px;"><span class="close" onclick="this.closest('.modal-bg').remove()">✕</span><h2>${titre}</h2>${corps}</div>`;
+  document.body.appendChild(bg);
+  return bg;
+}
+
+function sigOuvrirPilotage(){
+  const debut = STATE.projets.filter(p=>!sigLignes(p.id).length && p.fields.DateReference)
+    .sort((a,b)=>b.fields.DateReference-a.fields.DateReference);
+  if(!debut.length){ toast("Tous les projets datés ont déjà leur ligne SIG."); return; }
+  const annees = [...new Set(debut.map(p=>fromGristDate(p.fields.DateReference).slice(0,4)))];
+  const bg = sigFenetre("Préparer les lignes depuis le pilotage", `<p class="sub">Décochez ce qui n'est pas une action de communication.</p>
+    <label>Année</label><select id="sigAn">${annees.map(a=>`<option>${a}</option>`).join("")}</select>
+    <div id="sigChoix" style="max-height:320px;overflow:auto;margin:10px 0;"></div><button class="btn" id="sigCreer">Créer les lignes à valider</button>`);
+  const sel = bg.querySelector('#sigAn');
+  const liste = ()=>{ bg.querySelector('#sigChoix').innerHTML = debut.filter(p=>fromGristDate(p.fields.DateReference).startsWith(sel.value))
+    .map(p=>`<label style="display:flex;gap:6px;"><input type="checkbox" style="width:auto;" value="${p.id}" checked> ${esc(p.fields.Nom)}</label>`).join(""); };
+  sel.onchange = liste; liste();
+  bg.querySelector('#sigCreer').onclick = async e=>{
+    const ids = [...bg.querySelectorAll('#sigChoix input:checked')].map(i=>Number(i.value));
+    e.target.disabled = true;
+    try{
+      for(const id of ids){
+        const r = sigCompleter({...sigDepuisProjet(STATE.projets.find(p=>p.id===id)), Origine:"Pilotage"});
+        await GristAPI.addRecord("PlanSIG", {...r.fields, AValider:r.prop.join("\n")});
+      }
+      await refreshAll(); bg.remove(); sigRafraichir(); toast(`${ids.length} ligne(s) à valider créée(s).`);
+    }catch(err){ toast(err.message, true); e.target.disabled = false; }
+  };
+}
+
+// Lit le bloc JSON rendu par l'agent et le transforme en lignes à valider.
+function sigLireVeille(texte){
+  const a = texte.indexOf('['), b = texte.lastIndexOf(']');
+  if(a<0 || b<a) throw new Error("Aucun bloc JSON trouvé : collez la liste complète, des crochets [ ] compris.");
+  let liste;
+  try{ liste = JSON.parse(texte.slice(a, b+1)); }catch(e){ throw new Error("Bloc JSON illisible : recopiez-le en entier."); }
+  const iso = d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"") ? d : "";
+  const numero = (nom, debut, n)=>n ? sigListe(nom).find(v=>new RegExp("^"+debut+" *"+Number(n)+"(?![0-9])","i").test(v))||"" : "";
+  const connu = (nom, v)=>!v ? "" : (sigListe(nom).find(x=>sigNorm(x)===sigNorm(v)) || (sigListe(nom).length ? "" : String(v)));
+  return liste.filter(x=>x && x.nom).map(x=>({
+    Projet:0, Nom:String(x.nom), DateDebut:toGristDate(iso(x.dateDebut)), DateFin:toGristDate(iso(x.dateFin)||iso(x.dateDebut)),
+    Mission:numero("Mission","Mission",x.mission), OIM:numero("OIM","OIM",x.oim), ObjectifCom:connu("ObjectifCom",x.objectifCom),
+    ObjectifTerritorial:String(x.objectifTerritorial||""), Description:String(x.description||""), Public:connu("Public",x.public),
+    Levier:connu("Levier",x.levier), Service:String(x.service||""), Budget:typeof x.budget==="number" ? x.budget : null,
+    Realise:!!x.realise, Indicateurs:String(x.indicateurs||""), Resultats:String(x.resultats||""),
+    Origine:String(x.origine||"Veille"), Source:String(x.source||"")
+  }));
+}
+function sigOuvrirImport(){
+  const bg = sigFenetre("Importer une veille", `<p class="sub">Collez ici la liste rendue par l'agent (presse, réseaux sociaux).</p>
+    <textarea id="sigVeille" style="min-height:220px;"></textarea><div style="margin-top:10px;"><button class="btn" id="sigImporter">Importer</button></div>`);
+  bg.querySelector('#sigImporter').onclick = async e=>{
+    e.target.disabled = true;
+    try{
+      const vues = STATE.planSig.slice();
+      let n = 0, ignorees = 0;
+      for(const f of sigLireVeille(bg.querySelector('#sigVeille').value)){
+        if(vues.some(l=>sigMemeNom(l.fields.Nom,f.Nom) && l.fields.DateDebut===f.DateDebut)){ ignorees++; continue; }
+        const doublon = sigProche(f, vues);
+        const fournis = SIG_COLS.map(c=>c.id).filter(k=>k!=="Realise" && f[k]!==null && f[k]!=="" && f[k]!==undefined);
+        const r = sigCompleter(f);
+        const aValider = [...new Set([...fournis, ...r.prop])];
+        if(doublon) aValider.unshift("Doublon possible avec « "+doublon.fields.Nom+" »");
+        await GristAPI.addRecord("PlanSIG", {...r.fields, AValider:aValider.join("\n")});
+        vues.push({fields:r.fields}); n++;
+      }
+      await refreshAll(); bg.remove(); sigRafraichir(); toast(`${n} ligne(s) importée(s) à valider, ${ignorees} déjà présente(s).`);
+    }catch(err){ toast(err.message, true); e.target.disabled = false; }
+  };
+}
+
+// Encadré en tête du Film de l'année.
+function sigPanneau(){
+  if(!STATE.sigPret) return '';
+  const attente = STATE.planSig.filter(l=>sigAValider(l.fields).length);
+  const hors = STATE.planSig.filter(l=>!sigAValider(l.fields).length && !STATE.projets.some(p=>p.id===l.fields.Projet && p.fields.Statut==="Clos"));
+  const tri = l=>l.slice().sort((a,b)=>(a.fields.DateDebut||0)-(b.fields.DateDebut||0));
+  return `<div class="card no-print"><strong>Plan de communication SIG</strong>
+    <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn small" onclick="sigOuvrirPilotage()">⚙ Préparer depuis le pilotage</button>
+      <button class="btn small secondary" onclick="sigOuvrirImport()">⇩ Importer une veille</button></div>
+    ${attente.length ? `<details open><summary>À valider : ${attente.length}</summary>${sigBlocLignes(tri(attente), true)}</details>` : ''}
+    ${hors.length ? `<details><summary>Validées, hors projets clos : ${hors.length}</summary>${sigBlocLignes(tri(hors), true)}</details>` : ''}</div>`;
 }
 function sigRafraichir(){
   const fiche = document.getElementById('peSig');
@@ -3107,8 +3247,15 @@ function openSigModal(id, projetId, saisie){
     </div></div>`;
   document.body.appendChild(bg);
 
+  const attente = l ? sigAValider(l.fields) : [];
+  if(attente.length){
+    bg.querySelector('h2').insertAdjacentHTML('afterend', `<p class="sub">Les rubriques surlignées sont des propositions : corrigez, puis validez.${/^Doublon/.test(attente[0]) ? ' <b>'+esc(attente[0])+'</b>' : ''}${l.fields.Source ? '<br>Source : '+esc(l.fields.Source) : ''}</p>`);
+    attente.forEach(k=>{ const el = bg.querySelector('#sig_'+k); if(el){ const z = el.type==="checkbox" ? el.parentElement : el; z.style.background = "#fff6d5"; } });
+    bg.querySelector('#sigSaveCopy').textContent = "Valider et copier";
+    bg.querySelector('#sigSave').textContent = "Valider";
+  }
   const lire = ()=>{
-    const out = {Projet: f.Projet || 0};
+    const out = {Projet: f.Projet || 0, AValider: ""};
     SIG_COLS.forEach(c=>{
       const el = bg.querySelector('#sig_'+c.id);
       if(c.type==="bool") out[c.id] = el.checked;
