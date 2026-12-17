@@ -2872,25 +2872,33 @@ const SIG_COLS = [
 ];
 const SIG_LISTES = {Mission:"Missions essentielles", OIM:"Objets interministériels (OIM)", ObjectifCom:"Objectifs de communication", Public:"Publics cibles", Levier:"Leviers", Service:"Services pilotes"};
 const SIG_DEFAUTS = {
-  Mission:["Mission 1 • Organiser le fonctionnement du pays, la vie démocratique et établir la loi.", "Mission 2 • Protéger les citoyens, leur santé et leur cadre de vie.", "Mission 3 • Accompagner efficacement les citoyens au quotidien et garantir l’accès aux services publics.", "Mission 4 • Consolider le pays et préparer son avenir : Investir pour le bien commun, Former les citoyens de demain, Accompagner les transitions.", "Mission 5 • Favoriser une économie forte et durable pour le pays.", "Mission 6 • Défendre et promouvoir la France sur la scène internationale."],
+  Mission:["1. Organiser le fonctionnement du pays", "2. Protéger les citoyens", "3. Accompagner efficacement les citoyens", "4. Consolider le pays et préparer l'avenir", "5. Favoriser une économie forte et durable pour le pays", "6. Défendre et promouvoir la France", "Dérogation", "Exception"],
   OIM:["OIM 1 | L'engagement citoyen et les campagnes d'incitation au vote", "OIM 2 | La simplification", "OIM 3 | Les politiques de sécurité routière", "OIM 4 | La sécurité du quotidien", "OIM 5 | Prévention et santé publique", "OIM 6 | Les mesures de lutte contre les violences sexistes et sexuelles et les violences intrafamiliales", "OIM 7 | La majorité numérique fixée à 15 ans pour pouvoir s'inscrire sur les réseaux sociaux / Pass culture (valorisation de la déconnexion aux écrans)", "OIM 8 | Le plan de lutte contre les narcotrafics", "OIM 9 | L'action de l'Etat en matière de santé mentale", "OIM 10 | La promotion des actions individuelles en faveur de la protection de l'environnement (« Chaque geste compte »)", "OIM 11 | France Santé", "OIM 12 | Le service public de la petite enfance", "OIM 13 | La mise en place d'une allocation sociale unique regroupant plusieurs aides (RSA, prime d'activité, aides au logement) - 2ème semestre 2026", "OIM 14 | Les politiques en faveur de l'égalité entre les femmes et les hommes (Plan « Toutes et tous égaux ») - Les politiques en faveur de l'égalité professionnelle", "OIM 15 | La politique de relance du logement (construction de 15 000 logements étudiants, création du statut du bailleur privé, etc.)", "OIM 16 | Le plan d'électrification (transports, logement, décarbonation de l'industrie)", "OIM 17 | L'aide à mourir", "OIM 18 | La lutte contre la fraude sociale, fiscale, douanière et aux aides publiques", "OIM 19 | Les métiers d'avenir", "OIM 20 | Le plan de réarmement français", "OIM 21 | Attractivité économique de la France", "OIM 22 | Le service national", "OIM 23 | Le doublement des effectifs de la réserve"],
   ObjectifCom:["Attribution","Compréhension","Mémorisation"],
-  Levier:["Owned_Site internet","Owned_Réseaux sociaux","Owned_CRM","Owned_Applications mobile","Owned_Réseau physique","Owned_Réseau digital",
-    "Earned_Partenariats","Earned_Collaborations","Earned_Retombées Presse (CP, DP, Conférence de presse)","Earned_Evenements",
-    "Earned_Colloques_Conférences_scientifiques_académiques","Earned_Influence","Paid_Média","Paid_Opérations spéciales","Paid_Influence"]
+  Levier:["Earned_Colloques_Conférences_scientifiques_académiques", "Earned_Evenements", "Earned_Influence", "Earned_Retombées Presse (CP, DP, Conférence de presse)", "Owned_Applications mobile", "Owned_Collaborations", "Owned_CRM", "Owned_Partenariats", "Owned_Réseau digital", "Owned_Réseau physique", "Owned_Réseaux sociaux", "Owned_Site internet", "Paid_Influence", "Paid_Média", "Paid_Opérations spéciales", "Paid_Partenariats"],
+  // Listes relevées sur captures, incomplètes (public : jusqu'à « Futurs parents » ; services : jusqu'à « DRDFE »).
+  Public:["Acteurs de l'enseignement supérieur", "Acteurs de la construction", "Acteurs de la mobilité", "Adultes (35-55 ans)", "Agents publics", "Agriculteurs / Exploitants agricoles", "Apprentis", "Associations", "Associations d'aide aux victimes", "Automobilistes", "Autres", "Bailleurs sociaux", "Bénéficiaires des aides publiques", "Chambres consulaires", "Chasseurs", "Chefs d'établissement", "Citoyens en difficultés ou vivant un changement de situation", "Collectivités territoriales", "Collégiens", "Commerçants / Artisans", "Communautés de communes", "Communes", "Conseil départemental", "Conseil régional", "Contribuables", "Cyclistes", "Demandeurs d'asile / Réfugiés", "Demandeurs d'emploi", "Diplômés", "Dirigeants d'entreprise", "Dirigeants de TPE/PME, entreprises", "Électeurs", "Élus locaux", "Employeurs", "Enfants", "Enfants en primaire", "Enseignants / Personnels éducatifs", "Entreprises / Acteurs économiques", "Établissements recevant du public (ERP)", "Établissements scolaires", "Étudiants (18-25 ans)", "Familles", "Familles et entourage", "Familles et parents", "Femmes", "Femmes victimes et leur entourage", "France Services", "France Travail", "Futurs étudiants", "Futurs parents"],
+  Service:["ADEME", "ADIL", "ADT - Agence départementale du tourisme", "AFPA", "Agence de l'eau", "ANAH - Agence nationale de l'habitat", "ANCT", "Archives départementales", "ARS", "Autres", "Banque de France", "Banque des territoires", "Bpifrance", "CAF", "CCI - Chambre du commerce et de l'industrie", "CIRFA", "CMA - Chambre des métiers et de l'artisanat", "DAAF", "DAC", "DDETS", "DDFiP", "DDI", "DDPN - Police", "DDPP", "DDT", "DDTM", "DEALM", "Défenseur des droits", "DGA", "DGDDI", "DGP", "DGSRC", "DGTM", "DIR", "DIRM", "DIRMSA", "DISP - Direction interrégionale des services pénitentiaires", "DJCS", "DMD", "DML", "DRAAC", "DRAAF", "DRAC", "DRAJES", "DRDFE"]
 };
 const SIG_ENVELOPPE = 24000; // enveloppe 2027 par département, dédiée à la promotion des OIM
 
 function esc(s){ return String(s??"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function sigListe(nom){
   const v = STATE.listesSig.filter(r=>r.fields.Liste===nom).map(r=>r.fields.Valeur).filter(Boolean);
-  return v.length ? v : (SIG_DEFAUTS[nom]||[]);
+  const perime = (nom==="Mission" && v.some(x=>/^Mission \d/.test(x))) || (nom==="Levier" && v.includes("Earned_Partenariats"));
+  return v.length && !perime ? v : (SIG_DEFAUTS[nom]||[]);
 }
 function sigMulti(v){ return String(v||"").split("\n").map(x=>x.trim()).filter(Boolean); }
 function sigFormatDate(){ try{ return localStorage.getItem("sigFormatDate") || "fr"; }catch(e){ return "fr"; } }
 
+// Lignes déjà créées avec les anciens libellés.
+function sigActuel(k, v){
+  const m = k==="Mission" && /^Mission (\d)/.exec(v||"");
+  if(m) return SIG_DEFAUTS.Mission[m[1]-1];
+  return k==="Levier" ? String(v||"").replace(/^Earned_(Partenariats|Collaborations)$/,"Owned_$1") : v;
+}
 function sigCellule(col, f){
-  let v = f[col.id];
+  let v = sigActuel(col.id, f[col.id]);
   if(col.type==="date"){
     const iso = fromGristDate(v);
     v = !iso ? "" : (sigFormatDate()==="iso" ? iso : iso.split("-").reverse().join("/"));
@@ -3004,7 +3012,7 @@ function sigCompleter(f){
   const t = sigNorm(texte), p = sigProposer(texte);
   const choisir = (liste, re)=>sigListe(liste).find(v=>re.test(v));
   const mettre = (k, v)=>{ if(!out[k] && v){ out[k] = v; prop.push(k); } };
-  const numerote = (liste, debut, n)=>choisir(liste, new RegExp("^"+debut+" *"+n+"(?![0-9])","i"));
+  const numerote = (liste, debut, n)=>choisir(liste, new RegExp("^("+debut+" *)?"+n+"(?![0-9])","i"));
   if(p.oim.length) mettre("OIM", numerote("OIM","OIM",p.oim[0].n));
   mettre("Mission", numerote("Mission","Mission",p.missions[0]||1));
   const ceremonie = sigTrouve(t,"ceremonie,commemor,voeux,hommage,14 juillet").length;
@@ -3012,12 +3020,14 @@ function sigCompleter(f){
   mettre("ObjectifTerritorial", "Faire connaître et comprendre aux habitants des Alpes-de-Haute-Provence l'action de l'État : « "+f.Nom+" ».");
   const date = fromGristDate(f.DateDebut);
   mettre("Description", "« "+f.Nom+" », action des services de l'État dans les Alpes-de-Haute-Provence"+(date ? " ("+date.split("-").reverse().join("/")+")" : "")+".");
-  const publics = [["jeune,ecole,lycee,college,etudiant","jeune|scolaire|[ée]tudiant"],["entreprise,artisan,commerce","entreprise|professionnel"],["agricole,agriculteur","agri"],["maire,commune,elu","[ée]lu|collectivit"]]
+  const publics = [["chasse,chasseur","Chasseurs"],["violences,feminicide","Femmes victimes et leur entourage"],["securite routiere,routier,conducteur","Automobilistes"],["agricole,agriculteur","Agriculteurs / Exploitants agricoles"],["commerce,artisan","Commerçants / Artisans"],["entreprise","Entreprises / Acteurs économiques"],["maire,elu","Élus locaux"],["vote,election,scrutin","Électeurs"],["college","Collégiens"],["ecole,lycee","Établissements scolaires"]]
     .find(([mots])=>sigTrouve(t,mots).length);
-  mettre("Public", (publics && choisir("Public", new RegExp(publics[1],"i"))) || choisir("Public", /grand public/i) || (sigListe("Public").length ? sigListe("Public")[0] : "Grand public"));
+  mettre("Public", publics ? publics[1] : "Grand public");
   const levier = f.Origine==="Réseaux sociaux" ? /R[ée]seaux sociaux/i : (ceremonie ? /Evenements/i : /Presse/i);
   mettre("Levier", choisir("Levier", levier));
-  mettre("Service", sigListe("Service").find(v=>v.toLowerCase().includes(NOM_SERVICE.toLowerCase())) || NOM_SERVICE);
+  const svc = sigListe("Service").find(v=>sigNorm(v)===sigNorm(out.Service||"") || sigNorm(v.split(" - ")[0])===sigNorm(out.Service||""));
+  if(svc) out.Service = svc;
+  mettre("Service", sigListe("Service").find(v=>sigNorm(v).includes(sigNorm(NOM_SERVICE))) || NOM_SERVICE);
   if(out.Budget===null || out.Budget===undefined || out.Budget===""){ out.Budget = 0; prop.push("Budget"); }
   const l = out.Levier||"";
   mettre("Indicateurs", /Presse/i.test(l) ? "Nombre de retombées presse" : /sociaux/i.test(l) ? "Portée et interactions des publications" : /Evenement/i.test(l) ? "Nombre de participants et retombées presse" : "Nombre de personnes touchées");
@@ -3073,7 +3083,7 @@ function sigLireVeille(texte){
   let liste;
   try{ liste = JSON.parse(texte.slice(a, b+1)); }catch(e){ throw new Error("Bloc JSON illisible : recopiez-le en entier."); }
   const iso = d=>/^\d{4}-\d{2}-\d{2}$/.test(d||"") ? d : "";
-  const numero = (nom, debut, n)=>n ? sigListe(nom).find(v=>new RegExp("^"+debut+" *"+Number(n)+"(?![0-9])","i").test(v))||"" : "";
+  const numero = (nom, debut, n)=>n ? sigListe(nom).find(v=>new RegExp("^("+debut+" *)?"+Number(n)+"(?![0-9])","i").test(v))||"" : "";
   const connu = (nom, v)=>!v ? "" : (sigListe(nom).find(x=>sigNorm(x)===sigNorm(v)) || (sigListe(nom).length ? "" : String(v)));
   return liste.filter(x=>x && x.nom).map(x=>({
     Projet:0, Nom:String(x.nom), DateDebut:toGristDate(iso(x.dateDebut)), DateFin:toGristDate(iso(x.dateFin)||iso(x.dateDebut)),
@@ -3156,7 +3166,7 @@ function sigBrancherReglages(){
 }
 
 function sigChamp(col, f){
-  const v = f[col.id], id = 'sig_'+col.id;
+  const v = sigActuel(col.id, f[col.id]), id = 'sig_'+col.id;
   if(col.type==="bool") return `<label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="${id}" style="width:auto;" ${v?'checked':''}> ${col.label}</label>`;
   let h = `<label>${col.label}</label>`;
   if(col.type==="date") return h+`<input type="date" id="${id}" value="${fromGristDate(v)}">`;
@@ -3207,7 +3217,7 @@ function sigBrancherPropositions(bg, projet){
   ["Mission","OIM"].forEach(k=>{ const d = document.createElement('div'); d.style.marginTop='4px'; bg.querySelector('#sig_'+k).after(d); zones[k]=d; });
   const afficher = ()=>{
     const p = sigProposer([contexte, ...["Nom","ObjectifTerritorial","Description"].map(k=>bg.querySelector('#sig_'+k).value)].join(" . "));
-    const trouver = (liste, debut, n)=>sigListe(liste).find(v=>new RegExp("^"+debut+" *"+n+"(?![0-9])","i").test(v));
+    const trouver = (liste, debut, n)=>sigListe(liste).find(v=>new RegExp("^("+debut+" *)?"+n+"(?![0-9])","i").test(v));
     const choix = {
       Mission: p.missions.map(n=>({v:trouver("Mission","Mission",n), mots:""})),
       OIM: p.oim.map(x=>({v:trouver("OIM","OIM",x.n), mots:x.mots.join(", ")}))
