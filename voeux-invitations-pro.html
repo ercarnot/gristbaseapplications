@@ -1199,11 +1199,14 @@ function missingSettings(){const p=P();return [!p.lienFormulaire&&'le lien du fo
 function sendOptions(type){
   return '<details class="opt"><summary>Options (administrateur)</summary>'+
    (type==='invitation'?'<p><label><input type="checkbox" id="incAll"'+(UI.incAll?' checked':'')+'> Inclure aussi ceux qui ont déjà été invités (renvoi complet)</label></p>':'<p class="small">Délai minimum depuis la dernière invitation ou relance : <b>'+(P().delaiRelance||0)+' jour(s)</b> (réglable dans Réglages).</p>')+
-   '<p class="small">Joindre un document (par exemple le carton en PDF) : <input type="file" data-att="'+type+'"></p>'+
    '<p><button class="b sec sm" data-gen-test="'+type+'">Préparer un message de test (une seule adresse)</button></p></details>';
 }
 function journal(){return '<div class="panel"><h2>Messages déjà envoyés</h2>'+(S.env.length?'<table class="t"><thead><tr><th>Date</th><th>Type</th><th class="num">Adresses</th><th>Détails</th></tr></thead><tbody>'+S.env.slice().reverse().slice(0,20).map(e=>'<tr><td>'+fmtD(e.DateEnvoi)+'</td><td>'+esc(e.Type)+'</td><td class="num">'+e.NbDestinataires+'</td><td class="muted">'+esc(e.Details)+'</td></tr>').join('')+'</tbody></table>':'<p class="muted">Aucun message enregistré pour l’instant.</p>')+'</div>';}
 function sendPage(m,type){sendPage0(m,type);const n=S.inv.filter(i=>i.ARevoir).length;if(n){const w=document.createElement('div');w.className='warn';w.innerHTML='<b>'+n+' fiche(s) « à vérifier »</b> (personnes peut-être remplacées) : elles recevront quand même le message tant que vous ne les avez pas traitées. <button class="b sm" data-mj="arev">Voir</button>';m.insertBefore(w,m.children[2]||null);}}
+function attHtml(key,label){
+  const f=UI.att[key];
+  return '<div class="panel"><h2>'+label+'</h2>'+(f?'<p><b>📎 '+esc(f.name)+'</b> <span class="muted small">('+Math.max(1,Math.round(f.size/1024))+' Ko'+(f.size>8*1024*1024?' — <b style="color:#b34000">volumineux : certaines messageries refusent plus de 10 Mo</b>':'')+')</span> <button class="b sec sm" data-attdel="'+key+'">Retirer</button></p><p class="small muted">Le fichier sera joint à chaque message préparé. Il n’est conservé que pendant cette session : à rejoindre si vous rechargez la page.</p>':'<p class="small muted">Facultatif. Tout type de fichier est accepté, y compris un PDF.</p><label class="b sec sm" style="display:inline-block;cursor:pointer">Choisir un fichier…<input type="file" data-att="'+key+'" accept=".pdf,application/pdf,.doc,.docx,.odt,.xlsx,.ods,image/*" hidden></label>')+'</div>';
+}
 function sendPage0(m,type){
   const rel=type==='relance',list=eligible(type),addr=new Set(list.flatMap(i=>emails(i.Email))).size,miss=missingSettings(),T=stats().T;
   const indiv=P().modeEnvoi==='indiv',lot=+P().tailleLot||0,nbMsg=indiv?list.filter(i=>emails(i.Email).length).length:(lot>0?Math.ceil(addr/lot):1);
@@ -1213,6 +1216,7 @@ function sendPage0(m,type){
   '<div class="big"><div class="figs">'+fig(list.length,rel?'personnes à relancer':'personnes à inviter')+fig(addr,'adresses e-mail')+fig(nbMsg,nbMsg>1?'messages seront préparés':'message sera préparé',nbMsg>10?'#b34000':'')+(rel?fig(T.rep,'ont déjà répondu','#18753c'):fig(T.sansMail,'sans e-mail (courrier ou téléphone)','#6b006b'))+'</div></div>'+
   '<div class="panel"><h2>Mode d’envoi</h2><label class="opt3'+(!indiv?' on':'')+'"><input type="radio" name="smode" data-smode="bcc"'+(!indiv?' checked':'')+'><span><b>Un message en copie cachée</b> (par lots si le réglage est renseigné)<br><span class="muted small">Rapide : formule générale, les adresses restent cachées les unes des autres.</span></span></label>'+
   '<label class="opt3'+(indiv?' on':'')+'"><input type="radio" name="smode" data-smode="indiv"'+(indiv?' checked':'')+'><span><b>Un message personnalisé par destinataire</b> (recommandé pour les personnalités)<br><span class="muted small">Formule d’appel propre à chacun (« Monsieur le Maire, », « Madame la Préfète, »…), un seul destinataire visible. Les messages sont fournis dans un fichier ZIP.</span></span></label></div>'+
+  attHtml(type,type==='relance'?'Pièce jointe à la relance (PDF, Word, image…)':'Pièce jointe à l’invitation (PDF, Word, image…)')+
   '<div class="actions"><button class="act main" data-gen="'+type+'"'+(!list.length||!P().lienFormulaire?' disabled':'')+'><span class="ic">'+svg('mail',20)+'</span><span>'+(indiv?'Préparer '+nbMsg+' message(s) personnalisé(s) '+(rel?'de relance':'d’invitation'):'Préparer le message '+(rel?'de relance':'d’invitation')+' pour '+list.length+' personne(s)')+'<small>'+(indiv?'Un fichier ZIP de messages individuels est préparé pour Thunderbird ; rien ne part tout seul.':'Un fichier est préparé pour Thunderbird ; il ne part pas tout seul.')+'</small></span></button>'+
   '<button class="act" data-prev="'+type+'"><span class="ic">'+svg('search',20)+'</span><span>Voir un aperçu du message</span></button></div>'+
   pendingBox(type)+sendOptions(type)+journal()+foot(rel?'relancer':'inviter');
@@ -1390,7 +1394,7 @@ async function acceptValidate(){
 }
 
 /* ----------------------------- Événements ----------------------------- */
-const CLICK_SEL='[data-step],[data-rsub],[data-act],[data-edit],[data-gen],[data-gen-ok],[data-gen-test],[data-prev],[data-doc],[data-catup],[data-catdn],[data-delimg],[data-valid],[data-vpick],[data-vnew],[data-pickfiche],[data-seen],[data-redo],[data-keep]';
+const CLICK_SEL='[data-attdel],[data-step],[data-rsub],[data-act],[data-edit],[data-gen],[data-gen-ok],[data-gen-test],[data-prev],[data-doc],[data-catup],[data-catdn],[data-delimg],[data-valid],[data-vpick],[data-vnew],[data-pickfiche],[data-seen],[data-redo],[data-keep]';
 document.addEventListener('click',async ev=>{
   const t=ev.target.closest(CLICK_SEL);if(!t)return;
   try{
@@ -1398,6 +1402,7 @@ document.addEventListener('click',async ev=>{
     if(t.dataset.rsub){UI.rsub=t.dataset.rsub;render();return;}
     if(t.dataset.edit){openInvite(+t.dataset.edit);return;}
     if(t.dataset.gen){await generate(t.dataset.gen,false);return;}
+    if(t.dataset.attdel){UI.att[t.dataset.attdel]=null;render();return;}
     if(t.dataset.genOk){closeModal();await generate(t.dataset.genOk,false,true);return;}
     if(t.dataset.genTest){await generate(t.dataset.genTest,true);return;}
     if(t.dataset.prev){const m=buildMail(t.dataset.prev,true);modal('<h2>Aperçu – '+(t.dataset.prev==='relance'?'relance':'invitation')+'</h2><iframe style="width:100%;height:560px;border:1px solid #ddd" srcdoc="'+esc(m.html)+'"></iframe><div class="row"><button class="b" data-act="close">Fermer</button></div>');return;}
@@ -1475,7 +1480,7 @@ document.addEventListener('change',async ev=>{
       if(other)acts.push(['RemoveRecord','Categories',c.id]);else acts.push(['UpdateRecord','Categories',c.id,{Nom:nv}]);
       await act(acts);await loadAll();render();await syncFormChoices();toast(other?'Catégories fusionnées':'Catégorie renommée');
     }
-    else if(t.dataset.att){UI.att[t.dataset.att]=t.files[0]||null;}
+    else if(t.dataset.att){UI.att[t.dataset.att]=t.files[0]||null;render();}
     else if(t.dataset.img){const f=t.files[0];if(f){const d=await readImage(f,1200);await setPar(t.dataset.img,d);render();toast('Image enregistrée');}}
     else if(t.id==='fimp'){
       const f=t.files[0];t.value='';if(!f)return;toast('Lecture du fichier…');
@@ -1858,7 +1863,7 @@ function rCartes(m){
   '<div class="panel"><h2>3. L’envoi — '+esc(r.Nom)+', '+(UI.ctype==='rem'?'carte de remerciement':'carte d’initiative')+' '+Y+'</h2>'+
    '<label class="opt3'+(p.carteMode==='indiv'?' on':'')+'"><input type="radio" name="cmode" data-cmode="indiv"'+(p.carteMode==='indiv'?' checked':'')+'><span><b>Un message personnalisé par destinataire</b> (recommandé pour les personnalités)<br><span class="muted small">Formule d’appel propre à chacun, un seul destinataire visible. Les messages sont fournis dans un fichier ZIP.</span></span></label>'+
    '<label class="opt3'+(p.carteMode==='bcc'?' on':'')+'"><input type="radio" name="cmode" data-cmode="bcc"'+(p.carteMode==='bcc'?' checked':'')+'><span><b>Un seul message en copie cachée</b><br><span class="muted small">Formule générale « Mesdames, Messieurs, ».</span></span></label>'+
-   '<p class="small">Pièce jointe facultative (PDF de la carte) : <input type="file" data-att="carte"></p>'+
+   attHtml('carte','Pièce jointe facultative (PDF de la carte…)')+
    '<p><label><input type="checkbox" id="carAll"'+(UI.carAll?' checked':'')+'> Inclure aussi ceux qui ont déjà reçu cette carte</label></p>'+
    '<div class="actions"><button class="act main" data-cd="gen"'+(rest?'':' disabled')+'><span class="ic">'+svg('mail',20)+'</span><span>Préparer '+(p.carteMode==='bcc'?'le message':rest+' message(s)')+' pour '+rest+' destinataire(s)<small>Les messages ne partent pas tout seuls : vous les envoyez depuis Thunderbird.</small></span></button></div>'+
    (UI.pendingCard?'<div class="okbox"><b>Les fichiers sont prêts.</b><br>'+(UI.pendingCard.mode==='indiv'?'1) Décompressez le ZIP. 2) Ouvrez les fichiers .eml dans Thunderbird (ou glissez-les dans un dossier) puis envoyez-les. <b>Essayez d’abord avec 2 ou 3 messages.</b>':'Ouvrez le fichier .eml dans Thunderbird, relisez, puis envoyez.')+'<br>Puis confirmez : <button class="b vert" data-cd="sent">✔ J’ai envoyé les messages ('+UI.pendingCard.n+')</button> <button class="b sec" data-cd="unsent">Non, pas envoyés</button></div>':'')+'</div>';
@@ -2036,7 +2041,7 @@ function persDet(){
 function ribbonPers(){
   const g=(t,c)=>'<div class="grp">'+c+'<em>'+t+'</em></div>',cur=S.nets.find(r=>r.id===UI.pnet);
   return g('Personnes',ribbonBtn('plus','Nouvelle<br>personne','data-p="new"'))+
-   g('Sélection ('+UI.pchk.size+')',ribbonBtn('users','Créer<br>un réseau','data-p="netnew"')+ribbonBtn('imp','Ajouter<br>à un réseau','data-p="netadd"')+(cur?ribbonBtn('check','Retirer<br>du réseau','data-p="netrm"'):'')+ribbonBtn('mail','Inviter dans la<br>campagne en cours','data-p="tocamp"'))+
+   g('Sélection ('+UI.pchk.size+')',ribbonBtn('users','Créer<br>un réseau','data-p="netnew"')+ribbonBtn('imp','Ajouter<br>à un réseau','data-p="netadd"')+ribbonBtn('users','Ajouter des<br>catégories…','data-p="catadd"')+(cur?ribbonBtn('check','Retirer des<br>catégories…','data-p="catrm"'):'')+(cur?ribbonBtn('check','Retirer<br>du réseau','data-p="netrm"'):'')+ribbonBtn('mail','Inviter dans la<br>campagne en cours','data-p="tocamp"'))+
    (cur?g('Réseau « '+esc(cur.Nom)+' »',ribbonBtn('edit','Renommer','data-p="netren"')+ribbonBtn('sheet','Dupliquer<br>(année suivante)','data-p="netdup"')+ribbonBtn('print','Supprimer','data-p="netdel"')):'');
 }
 async function persReload(){await loadAll();}
@@ -2100,6 +2105,23 @@ document.addEventListener('click',async ev=>{
    if(a==='netadd'){const ids=pickedIds(),L=myNets();if(!ids.length){toast('Cochez d’abord des personnes.',true);return;}
      modal('<h2>Ajouter '+ids.length+' personne(s) à un réseau</h2>'+(L.length?'<div class="field"><label>Réseau</label><select id="na">'+L.map(r=>'<option value="'+r.id+'"'+(r.id===UI.pnet?' selected':'')+'>'+esc(r.Nom)+'</option>').join('')+'</select></div>':'<p class="muted">Aucun réseau : créez-en un d’abord.</p>')+'<div class="row">'+(L.length?'<button class="b" data-p="netaddok">Ajouter</button>':'')+'<button class="b sec" data-act="close">Annuler</button></div>');return;}
    if(a==='netaddok'){const rid=+$('#na').value,k=await addToNet(rid,pickedIds());closeModal();await persReload();render();toast(k+' personne(s) ajoutée(s) ('+(pickedIds().length-k)+' déjà présente(s))');return;}
+   if(a==='catadd'||a==='catrm'){
+     const rm=a==='catrm',cur=S.nets.find(r=>r.id===UI.pnet),L=myNets();
+     if(rm&&!cur)return;
+     const base=rm?S.pers.filter(p=>netIds(cur.id).has(p.id)):S.pers,m=new Map();base.forEach(p=>{const c=s_(p.Categorie);m.set(c,(m.get(c)||0)+1);});
+     const cats=persCats().filter(c=>m.has(c.n));
+     modal('<h2>'+(rm?'Retirer des catégories entières du réseau « '+esc(cur.Nom)+' »':'Ajouter des catégories entières à un réseau')+'</h2>'+
+      (rm?'':(L.length?'<div class="field"><label>Réseau</label><select id="cbn">'+L.map(r=>'<option value="'+r.id+'"'+(r.id===UI.pnet?' selected':'')+'>'+esc(r.Nom)+'</option>').join('')+'</select></div>':'<p class="muted">Aucun réseau : créez-en un d’abord (« Créer un réseau »).</p>'))+
+      '<p class="small muted">Cochez les catégories. '+(rm?'Les personnes retirées restent dans la base.':'Les personnes déjà dans le réseau ne sont pas dupliquées.')+'</p>'+
+      '<div style="max-height:320px;overflow:auto;border:1px solid #ddd;padding:6px">'+cats.map(c=>'<label style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" data-cb="'+esc(c.n)+'"><span>'+esc(c.n||'(sans catégorie)')+' <span class="muted small">('+m.get(c.n)+')</span></span></label>').join('')+'</div>'+
+      '<div class="row"><button class="b" data-p="catok" data-id="'+(rm?1:0)+'">'+(rm?'Retirer les catégories cochées':'Ajouter les catégories cochées')+'</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+   if(a==='catok'){
+     const rm=id===1,chosen=new Set([...document.querySelectorAll('#modal [data-cb]:checked')].map(x=>x.dataset.cb));
+     if(!chosen.size){toast('Cochez au moins une catégorie.',true);return;}
+     if(rm){const rows=S.app.filter(x=>x.Reseau===UI.pnet&&chosen.has(s_((pById(x.Personne)||{}).Categorie))).map(x=>x.id);
+       if(rows.length)await grist.docApi.applyUserActions([['BulkRemoveRecord','Appartenances',rows]]);closeModal();await persReload();render();toast(rows.length+' personne(s) retirée(s) du réseau (elles restent dans la base)');return;}
+     const el=$('#cbn');if(!el)return;const rid=+el.value,ids=S.pers.filter(p=>chosen.has(s_(p.Categorie))).map(p=>p.id),k=await addToNet(rid,ids);
+     closeModal();await persReload();UI.pnet=rid;render();toast(k+' personne(s) ajoutée(s) au réseau ('+(ids.length-k)+' déjà présente(s))');return;}
    if(a==='netrm'){const ids=new Set(pickedIds());if(!ids.size){toast('Cochez les personnes à retirer du réseau.',true);return;}
      const rm=S.app.filter(x=>x.Reseau===UI.pnet&&ids.has(x.Personne)).map(x=>x.id);
      if(rm.length)await grist.docApi.applyUserActions([['BulkRemoveRecord','Appartenances',rm]]);UI.pchk=new Set();await persReload();render();toast(rm.length+' personne(s) retirée(s) du réseau (elles restent dans la base)');return;}
