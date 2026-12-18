@@ -270,7 +270,7 @@ const SCHEMA={
 const PF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole','ARevoir','NoteVerif'];
 const PFSET=new Set(PF);
 SCHEMA.Personnes=SCHEMA.Invites.filter(c=>PFSET.has(c.id)).concat([C('Origine','Text','Origine')]);
-SCHEMA.Invites.push(C('Personne','Int','Personne (id)'));
+SCHEMA.Invites.push(C('Personne','Int','Personne (id)'));SCHEMA.Invites.push(C('Source','Text','Réseau(x) d’origine'));
 SCHEMA.Reseaux=[C('Nom','Text','Nom'),C('Proprietaire','Text','Propriétaire (réseau d’expéditeur)'),C('StdInit','Text','Phrase standard – initiative'),C('StdRem','Text','Phrase standard – remerciement'),C('DateCreation','Text','Créé le'),C('VuJusqua','Int','Personnes de la base déjà vues (id max)')];
 SCHEMA.Appartenances=[C('Personne','Int','Personne (id)'),C('Reseau','Int','Réseau (id)'),C('Phrase','Text','Phrase personnalisée'),C('Formule','Text','Formule d’appel')];
 SCHEMA.EnvoisCartes=[C('Reseau','Int','Réseau (id)'),C('Personne','Int','Personne (id)'),C('Type','Text','Type (init/rem)'),C('Annee','Int','Année'),C('Date','Text','Envoyée le')];
@@ -907,7 +907,7 @@ const ICO={
  edit:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',inbox:'<path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/>',doc:'<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>',
  flag:'<path d="M5 21V4M5 5h13l-2 4 2 4H5"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'};
 const svg=(n,sz)=>'<svg class="svg" width="'+(sz||20)+'" height="'+(sz||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(ICO[n]||'')+'</svg>';
-const TOPS=[['inv','Invitations'],['cartes','Cartes de vœux'],['pers','Personnalités']];
+const TOPS=[['inv','Invitations'],['cartes','Cartes de vœux'],['pers','Mes réseaux']];
 const TABS=[['reponses','Accueil'],['liste','Invités'],['envoi','Envoi'],['imprimer','Documents'],['maj','Mises à jour'],['jourj','Jour J'],['camps','Campagnes'],['cfg','Réglages']];
 const topOf=st=>st==='cartes'?'cartes':st==='pers'?'pers':'inv';
 const tabOf=s=>({reponses:'reponses',liste:'liste',inviter:'envoi',relancer:'envoi',imprimer:'imprimer',camps:'camps',jourj:'jourj',maj:'maj',cfg:'cfg'})[s]||'reponses';
@@ -923,7 +923,7 @@ function ribbonBtn(i,l,a,extra){return '<button class="rb'+(extra&&extra.acc?' a
 function ribbon(){
   const st=stats(),T=st.T,pend=pendingReps().length,arev=S.inv.filter(i=>i.ARevoir).length;
   const g=(t,c)=>'<div class="grp">'+c+'<em>'+t+'</em></div>';
-  return g('Liste','<label class="rb" style="cursor:pointer">'+svg('imp',22)+'<span>Importer</span><input type="file" id="fimp" accept=".xlsx" hidden></label>'+ribbonBtn('plus','Nouvelle fiche','data-act="new"')+ribbonBtn('imp','Ajouter du<br>carnet','data-act="carnet"')+ribbonBtn('users','Retirer des<br>invités','data-act="retirer"')+ribbonBtn('search','Vérifier les<br>doublons','data-act="dups"')+ribbonBtn('inbox','Mise à jour<br>depuis un mail','data-step="maj"',{acc:UI.step==='maj',badge:arev||''}))+
+  return g('Liste','<label class="rb" style="cursor:pointer">'+svg('imp',22)+'<span>Importer</span><input type="file" id="fimp" accept=".xlsx" hidden></label>'+ribbonBtn('plus','Nouvelle fiche','data-act="new"')+ribbonBtn('users','Ajouter un<br>réseau…','data-act="addnets"')+ribbonBtn('imp','Ajouter du<br>carnet','data-act="carnet"')+ribbonBtn('users','Retirer des<br>invités','data-act="retirer"')+ribbonBtn('search','Vérifier les<br>doublons','data-act="dups"')+ribbonBtn('inbox','Mise à jour<br>depuis un mail','data-step="maj"',{acc:UI.step==='maj',badge:arev||''}))+
    g('Envoi',ribbonBtn('mail','Inviter','data-step="inviter"',{acc:UI.step==='inviter',badge:T.aInviter||''})+ribbonBtn('bell','Relancer','data-step="relancer"',{acc:UI.step==='relancer',badge:T.sans||''}))+
    g('Réponses',ribbonBtn('phone','Noter une<br>réponse','data-act="note"')+ribbonBtn('check','À valider','data-step="reponses" data-rsub="traiter"',{acc:pend>0,badge:pend||''}))+
    g('Documents',ribbonBtn('print','Listes<br>à imprimer','data-step="imprimer"')+ribbonBtn('print','Liste<br>d’émargement','data-act="emarg"')+ribbonBtn('sheet','Export<br>Excel','data-act="xlsx"'));
@@ -978,6 +978,31 @@ function campSelectHtml(){
 }
 const keyOf=r=>emailKey(r)||nameKey(r);
 const IDF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole'];
+async function addNetsToCamp(cid,nids,skip){
+  const inC=new Map();S.invAll.filter(r=>campOf(r)===cid).forEach(r=>inC.set(r.Personne,r));
+  const srcOf=new Map();
+  nids.forEach(n=>{const name=n==='all'?'Toute la base':(S.nets.find(x=>x.id===n)||{}).Nom;const ids=n==='all'?S.pers.map(p=>p.id):[...netIds(n)];ids.forEach(p=>{if(skip&&skip.has(p)&&!inC.has(p))return;if(!srcOf.has(p))srcOf.set(p,[]);srcOf.get(p).push(name);});});
+  const rows=[],upd=[];
+  srcOf.forEach((names,p)=>{const ex=inC.get(p);if(ex){const cur=s_(ex.Source).split(' | ').filter(Boolean),mg=[...new Set(cur.concat(names))];if(mg.length!==cur.length)upd.push(['UpdateRecord','Invites',ex.id,{Source:mg.join(' | ')}]);}else rows.push({Campagne:cid,Personne:p,Source:names.join(' | ')});});
+  const acts=bulkInv(rows).concat(upd);if(acts.length)await act(acts);
+  return {added:rows.length,already:srcOf.size-rows.length};
+}
+const srcNames=c=>{const set=new Set();S.invAll.filter(r=>campOf(r)===c).forEach(r=>s_(r.Source).split(' | ').filter(Boolean).forEach(n=>set.add(n)));return set;};
+function ignKey(){return 'ignN_'+curCamp().id;}
+function ignList(){try{return JSON.parse(S.par[ignKey()]||'[]');}catch(e){return [];}}
+function campNews(){
+  const cid=curCamp().id,names=srcNames(cid);if(!names.size)return {rows:[],ids:[]};
+  const inC=new Set(S.invAll.filter(r=>campOf(r)===cid).map(r=>r.Personne)),ign=new Set(ignList()),out=[];
+  S.nets.filter(n=>names.has(n.Nom)).forEach(n=>{const ids=[...netIds(n.id)].filter(p=>!inC.has(p)&&!ign.has(p));if(ids.length)out.push({net:n,ids});});
+  return {rows:out,ids:[...new Set(out.flatMap(o=>o.ids))]};
+}
+function campNewsHtml(){const n=campNews();if(!n.ids.length)return '';return '<div class="warn" style="margin:8px"><b>'+n.ids.length+' personne(s) ajoutée(s) depuis aux réseaux de cette campagne</b> ('+n.rows.map(o=>esc(o.net.Nom)+' : '+o.ids.length).join(' ; ')+'). <button class="b sm" data-act="newsinv">Les inviter</button> <button class="b sm sec" data-act="newsign">Ne pas les inviter</button></div>';}
+function openAddNets(){
+  const cid=curCamp().id,inC=new Set(S.invAll.filter(r=>campOf(r)===cid).map(r=>r.Personne));
+  modal('<h2>Ajouter des réseaux à « '+esc(curCamp().Nom)+' »</h2><p class="small muted">Les personnes des réseaux cochés sont ajoutées comme invités. Celles qui y figurent déjà ne sont pas dupliquées ; leur réseau d’origine est simplement noté.</p><div style="max-height:300px;overflow:auto;border:1px solid #ddd;padding:6px">'+
+   myNets().map(r=>{const k=[...netIds(r.id)].filter(p=>!inC.has(p)).length;return '<label style="display:flex;gap:8px;padding:3px 0"><input type="checkbox" data-anets="'+r.id+'"><span>'+esc(r.Nom)+' <span class="muted small">('+netIds(r.id).size+' personnes, dont '+k+' pas encore invitée(s))</span></span></label>';}).join('')+
+   '</div><div class="row"><button class="b" data-act="addnets-ok">Ajouter à la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');
+}
 function copyRows(src,cid){return src.map(i=>{const o={Campagne:cid};if(i.Personne){o.Personne=i.Personne;return o;}IDF.forEach(k=>{o[k]=(k==='Rang')?(+i[k]||0):s_(i[k]);});return o;});}
 function bulkInv(rows){const cols={};if(!rows.length)return [];const keys=new Set();rows.forEach(r=>Object.keys(r).forEach(k=>keys.add(k)));keys.forEach(k=>cols[k]=rows.map(r=>r[k]===undefined?(k==='Personne'?0:(k==='Rang'?0:'')):r[k]));return [['BulkAddRecord','Invites',rows.map(()=>null),cols]];}
 function slugTable(nom){let s=s_(nom).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,24)||'campagne';let t='Rep_'+s,n=2;const used=new Set(S.camps.map(c=>c.TableReponses));while(used.has(t)){t='Rep_'+s+'_'+n++;}return t;}
@@ -995,7 +1020,7 @@ async function createCamp(f){
   const res=await grist.docApi.applyUserActions([['AddRecord','Campagnes',null,{Nom:f.nom,Type:f.type||'Invitation',Statut:'Ouverte',Defaut:false,Reseau:pf.nom,TableReponses:table,Reglages:JSON.stringify(reg),Ordre:S.camps.length+1,DateCreation:todayIso()}],['AddTable',table,SCHEMA.Reponses.map(spec)]]);
   const id=res&&res.retValues&&res.retValues[0];
   if(f.copy&&src){const rows=copyRows(S.invAll.filter(r=>campOf(r)===src.id),id);if(rows.length)await act(bulkInv(rows));}
-  if(f.fromNet){const have=new Set(f.copy&&src?S.invAll.filter(r=>campOf(r)===src.id).map(r=>r.Personne):[]);const ids=(f.fromNet==='all'?S.pers.map(p=>p.id):[...netIds(+f.fromNet)]).filter(p=>!have.has(p));if(ids.length){const cid0=curId();S.camps=await fetchRows('Campagnes');await act(bulkInv(ids.map(p=>({Campagne:id,Personne:p}))));}}
+  if(f.fromNet&&f.fromNet.length){S.camps=await fetchRows('Campagnes');await addNetsToCamp(id,f.fromNet,f.copy&&src?new Set(S.invAll.filter(r=>campOf(r)===src.id).map(r=>r.Personne)):null);}
   S.camps=await fetchRows('Campagnes');
   return id||S.camps[S.camps.length-1].id;
 }
@@ -1015,7 +1040,7 @@ function openNewCamp(from){
   modal('<h2>'+(from?'Dupliquer la campagne':'Nouvelle campagne')+'</h2><div class="fields"><div class="field" style="flex:1 1 100%"><label>Nom de la campagne</label><input id="cn" placeholder="Ex. : Journée des lieutenants de louveterie 2027" value="'+(from?esc((S.camps.find(c=>c.id===from)||{}).Nom+' (copie)'):'')+'"></div><div class="field" style="flex:1 1 200px"><label>Date (facultatif)</label><input id="cd" placeholder="Ex. : 14 janvier 2027 à 11 h"></div><div class="field" style="flex:1 1 200px"><label>Lieu (facultatif)</label><input id="cl"></div></div>'+
    '<div class="field"><label>Au nom de</label><select id="cr">'+profils().map(x=>'<option'+(x.nom===profNow().nom?' selected':'')+'>'+esc(x.nom)+'</option>').join('')+'</select></div><div class="field"><label>Reprendre les réglages (textes du mail…) d’une campagne existante</label><select id="cf"><option value="">Non, partir d’un modèle standard</option>'+L.map(c=>'<option value="'+c.id+'"'+(from===c.id?' selected':'')+'>'+esc(c.Nom)+'</option>').join('')+'</select></div>'+
    '<p><label><input type="checkbox" id="cc"'+(from?' checked':'')+'> Reprendre aussi ses invités (sans leurs réponses)</label></p>'+
-   '<div class="field"><label>Inviter les personnes d’un réseau (facultatif)</label><select id="cnet"><option value="">Aucune pour l’instant</option><option value="all">Toute la base ('+S.pers.length+' personnes)</option>'+myNets().map(r=>'<option value="'+r.id+'">'+esc(r.Nom)+' ('+netIds(r.id).size+')</option>').join('')+'</select></div>'+
+   '<div class="field"><label>Inviter les personnes de réseaux (facultatif, autant que vous voulez)</label><div style="max-height:150px;overflow:auto;border:1px solid #ddd;padding:6px">'+(myNets().map(r=>'<label style="display:flex;gap:8px;padding:2px 0"><input type="checkbox" data-cnets="'+r.id+'"><span>'+esc(r.Nom)+' <span class="muted small">('+netIds(r.id).size+')</span></span></label>').join('')||'<span class="muted small">Aucun réseau : créez-en dans « Mes réseaux ».</span>')+'<label style="display:flex;gap:8px;padding:2px 0"><input type="checkbox" data-cnets="all"><span>Toute la base <span class="muted small">('+S.pers.length+')</span></span></label></div></div>'+
    '<div class="row"><button class="b" data-ca="new-ok">Créer la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');
 }
 /* ---- assistant formulaire ---- */
@@ -1073,9 +1098,13 @@ function renderCarnet(){
   if(t.dataset.mg==='go'){t.disabled=true;t.textContent='Migration en cours…';try{await doMigration();closeModal();toast('Base unique créée : '+S.pers.length+' personnes.');render();openProfAsk();}catch(e){console.error(e);toast('Échec de la migration : '+(e.message||e),true);t.disabled=false;t.textContent='Migrer maintenant';}}
 });
 document.addEventListener('click',async ev=>{
-  const t=ev.target.closest('[data-ca],[data-act=carnet],[data-act=retirer]');if(!t)return;
+  const t=ev.target.closest('[data-ca],[data-act=carnet],[data-act=retirer],[data-act=addnets],[data-act=addnets-ok],[data-act=newsinv],[data-act=newsign]');if(!t)return;
   try{
     if(t.dataset.act==='carnet'){openCarnet();return;}
+    if(t.dataset.act==='addnets'){openAddNets();return;}
+    if(t.dataset.act==='addnets-ok'){const ids=[...document.querySelectorAll('#modal [data-anets]:checked')].map(x=>+x.dataset.anets);if(!ids.length){toast('Cochez au moins un réseau.',true);return;}const r=await addNetsToCamp(curCamp().id,ids);closeModal();await loadAll();render();toast(r.added+' invité(s) ajouté(s) ('+r.already+' déjà dans la campagne)');return;}
+    if(t.dataset.act==='newsinv'){const n=campNews();await addNetsToCamp(curCamp().id,n.rows.map(o=>o.net.id));await loadAll();render();toast(n.ids.length+' personne(s) invitée(s)');return;}
+    if(t.dataset.act==='newsign'){const n=campNews();await setPar(ignKey(),JSON.stringify([...new Set(ignList().concat(n.ids))]));render();return;}
     if(t.dataset.act==='retirer'){openRetirer();return;}
     const a=t.dataset.ca,id=+t.dataset.id||0;
     if(a==='prof-ask'){ev.preventDefault();openProfAsk();}
@@ -1087,7 +1116,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='new')openNewCamp(0);
     else if(a==='new-ok'){const nom=s_($('#cn').value).trim();if(!nom){toast('Donnez un nom à la campagne.',true);return;}
       if(S.camps.some(c=>norm(c.Nom)===norm(nom))){toast('Ce nom existe déjà.',true);return;}
-      const nid=await createCamp({net:$('#cr').value,nom,date:$('#cd').value.trim(),lieu:$('#cl').value.trim(),from:$('#cf').value,copy:$('#cc').checked,fromNet:$('#cnet').value});
+      const nid=await createCamp({net:$('#cr').value,nom,date:$('#cd').value.trim(),lieu:$('#cl').value.trim(),from:$('#cf').value,copy:$('#cc').checked,fromNet:[...document.querySelectorAll('#modal [data-cnets]:checked')].map(x=>x.dataset.cnets==='all'?'all':+x.dataset.cnets)});
       closeModal();setCampId(nid);await loadAll();await syncFormChoices();render();openFormWizard(nid);}
     else if(a==='archive'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Archivée'}]]);S.camps=await fetchRows('Campagnes');if(UI.camp===id)pickCamp();await loadAll();render();toast('Campagne archivée');}
     else if(a==='restore'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Ouverte'}]]);S.camps=await fetchRows('Campagnes');render();}
@@ -1133,8 +1162,9 @@ function rListe(m){
   const q=(k,l,n)=>'<div class="ti'+(UI.quick===k&&!UI.fcat?' on':'')+'" data-quick="'+k+'">'+l+'<span>'+n+'</span></div>';
   m.innerHTML='<div class="w3"><div class="tree"><div class="th">CATÉGORIES</div><div class="ti'+(!UI.fcat&&!UI.quick?' on':'')+'" data-fcat="">Toutes<span>'+S.inv.length+'</span></div>'+
    S.cat.map(c=>'<div class="ti'+(UI.fcat===c.Nom?' on':'')+'" data-fcat="'+esc(c.Nom)+'">'+esc(c.Nom)+'<span>'+cnt(c.Nom)+'</span></div>').join('')+
+   ([...srcNames(curCamp().id)].length?'<div class="th">RÉSEAU D’ORIGINE</div><div class="ti'+(!UI.fsrc?' on':'')+'" data-fsrc="">Tous</div>'+[...srcNames(curCamp().id)].map(n=>'<div class="ti'+(UI.fsrc===n?' on':'')+'" data-fsrc="'+esc(n)+'">'+esc(n)+'<span>'+S.inv.filter(i=>s_(i.Source).split(' | ').includes(n)).length+'</span></div>').join('')+'':'')+
    '<div class="th">FILTRES RAPIDES</div>'+q('sans','Sans réponse',st.T.sans)+q('pres',' Présents',S.inv.filter(i=>['present','represente'].includes(status(i))).length)+q('nomail',' Sans e-mail',st.T.sansMail)+q('dup','Doublons',nd)+q('arev','À vérifier',S.inv.filter(i=>i.ARevoir).length)+'</div>'+
-   '<div class="mid"><div class="row" style="padding:8px"><input id="q" type="search" placeholder=" Rechercher un nom…" value="'+esc(UI.q)+'" style="flex:1;min-width:180px"><span class="muted small" id="cnt"></span></div><div id="invTable" class="scroll"></div></div>'+
+   '<div class="mid">'+campNewsHtml()+'<div class="row" style="padding:8px"><input id="q" type="search" placeholder=" Rechercher un nom…" value="'+esc(UI.q)+'" style="flex:1;min-width:180px"><span class="muted small" id="cnt"></span></div><div id="invTable" class="scroll"></div></div>'+
    '<div class="det" id="det"></div></div>';
   invRows();detail();
 }
@@ -1142,6 +1172,7 @@ function filteredInv(){
   const q=norm(UI.q);
   return sortedInv().filter(i=>{
     if(UI.fcat&&s_(i.Categorie)!==UI.fcat)return false;
+    if(UI.fsrc&&!s_(i.Source).split(' | ').includes(UI.fsrc))return false;
     if(!quickOK(i))return false;
     if(q&&!norm([i.Nom,i.Prenom,i.Fonction1,i.Fonction2,i.Fonction3,i.Email,i.Categorie,i.Ville].join(' ')).includes(q))return false;
     return true;
@@ -1179,6 +1210,7 @@ document.addEventListener('click',async ev=>{
   if(mn&&!t.closest('.drop')){UI.menu=UI.menu===mn.dataset.menu?null:mn.dataset.menu;render();return;}
   if(UI.menu&&!ma){UI.menu=null;render();}
   const sel=t.closest('[data-selinv]');if(sel){UI.sel=+sel.dataset.selinv;invRows();detail();return;}
+  const fs_=t.closest('[data-fsrc]');if(fs_){UI.fsrc=fs_.dataset.fsrc;rListe($('#wbody'));return;}
   const fc=t.closest('[data-fcat]');if(fc){UI.fcat=fc.dataset.fcat;UI.quick='';rListe($('#wbody'));return;}
   const qk=t.closest('[data-quick]');if(qk){UI.quick=UI.quick===qk.dataset.quick?'':qk.dataset.quick;UI.fcat='';rListe($('#wbody'));return;}
   const ds=t.closest('[data-dsave]');
@@ -1394,7 +1426,7 @@ async function acceptValidate(){
 }
 
 /* ----------------------------- Événements ----------------------------- */
-const CLICK_SEL='[data-attdel],[data-step],[data-rsub],[data-act],[data-edit],[data-gen],[data-gen-ok],[data-gen-test],[data-prev],[data-doc],[data-catup],[data-catdn],[data-delimg],[data-valid],[data-vpick],[data-vnew],[data-pickfiche],[data-seen],[data-redo],[data-keep]';
+const CLICK_SEL='[data-fsrc],[data-attdel],[data-step],[data-rsub],[data-act],[data-edit],[data-gen],[data-gen-ok],[data-gen-test],[data-prev],[data-doc],[data-catup],[data-catdn],[data-delimg],[data-valid],[data-vpick],[data-vnew],[data-pickfiche],[data-seen],[data-redo],[data-keep]';
 document.addEventListener('click',async ev=>{
   const t=ev.target.closest(CLICK_SEL);if(!t)return;
   try{
@@ -1836,18 +1868,18 @@ async function confirmCards(){
 }
 function rCartes(m){
   const p=P(),r=cardNet(),pf=UI.cardProf,nets=myNets();
-  if(!r){m.innerHTML='<h1 class="wh">Cartes de vœux électroniques</h1><p class="lead">Une carte de vœux s’envoie à un <b>réseau</b> : une liste de personnes choisies dans la base. Vous n’avez pas encore de réseau pour « '+esc(profNow().nom)+' ».</p><div class="row"><button class="b" data-step="pers">Aller dans Personnalités pour créer un réseau</button></div>';return;}
+  if(!r){m.innerHTML='<h1 class="wh">Cartes de vœux électroniques</h1><p class="lead">Une carte de vœux s’envoie à un <b>réseau</b> : une liste de personnes choisies dans la base. Vous n’avez pas encore de réseau pour « '+esc(profNow().nom)+' ».</p><div class="row"><button class="b" data-step="pers">Aller dans Mes réseaux pour créer un réseau</button></div>';return;}
   const L=cardMembers(r),rest=cardTargets(r).length,kb=p.carteImage?Math.round(p.carteImage.length*0.75/1024):0,Y=cYear();
   const q=norm(UI.cq),LL=L.filter(x=>!q||norm([x.p.Nom,x.p.Prenom,x.p.Fonction1,x.p.Email].join(' ')).includes(q));
   const served=L.filter(x=>sentOf(r,x.p.id)).length;
   const inp=(k,l,w)=>'<div class="field" style="flex:1 1 '+(w||240)+'px"><label>'+l+'</label><input data-par="'+k+'" value="'+esc(p[k])+'"></div>';
-  m.innerHTML='<h1 class="wh">Cartes de vœux électroniques</h1><p class="lead">Envoyez la carte de vœux aux personnes d’un réseau : une image dans le mail, qui renvoie vers la carte complète sur le site de la préfecture. Les réseaux se construisent dans l’onglet Personnalités ; ici, vous choisissez le réseau, l’édition et vous envoyez.</p>'+
+  m.innerHTML='<h1 class="wh">Cartes de vœux électroniques</h1><p class="lead">Envoyez la carte de vœux aux personnes d’un réseau : une image dans le mail, qui renvoie vers la carte complète sur le site de la préfecture. Les réseaux se construisent dans l’onglet Mes réseaux ; ici, vous choisissez le réseau, l’édition et vous envoyez.</p>'+
   '<div class="panel"><h2>Quel réseau, quelle carte ?</h2><div class="fields"><div class="field" style="flex:1 1 280px"><label>Réseau de destinataires</label><select id="cnetsel">'+nets.map(x=>'<option value="'+x.id+'"'+(x.id===r.id?' selected':'')+'>'+esc(x.Nom)+' ('+netIds(x.id).size+')</option>').join('')+'</select></div>'+
    '<div class="field" style="flex:1 1 200px"><label>Type de carte</label><select id="ctype"><option value="init"'+(UI.ctype!=='rem'?' selected':'')+'>Carte d’initiative</option><option value="rem"'+(UI.ctype==='rem'?' selected':'')+'>Carte de remerciement</option></select></div>'+
    '<div class="field" style="flex:0 1 150px"><label>Édition (vœux de…)</label><select id="cyear">'+[seasonYear()-1,seasonYear(),seasonYear()+1].map(y=>'<option'+(y===Y?' selected':'')+'>'+y+'</option>').join('')+'</select></div></div>'+
    '<div class="fields"><div class="field" style="flex:1 1 300px"><label>Signature ('+esc(pf.nom)+')</label><input data-pf="signature" value="'+esc(pf.signature)+'"></div><div class="field" style="flex:1 1 240px"><label>Adresse d’expédition (facultatif)</label><input data-pf="from" placeholder="Nom &lt;adresse@…&gt;" value="'+esc(pf.from)+'"></div></div>'+
    '<div class="fields"><div class="field" style="flex:1 1 300px"><label>Phrase standard de ce réseau — initiative</label><textarea data-rn="StdInit" style="min-height:60px">'+esc(r.StdInit)+'</textarea></div><div class="field" style="flex:1 1 300px"><label>Phrase standard de ce réseau — remerciement</label><textarea data-rn="StdRem" style="min-height:60px">'+esc(r.StdRem)+'</textarea></div></div>'+
-   '<div class="row" style="margin-top:0"><button class="b sec sm" data-step="pers">Gérer mes réseaux (Personnalités)</button><button class="b sec sm" data-cd="prof-add">Ajouter un expéditeur…</button><span class="small muted">Dans le texte du mail, <code>{phrase}</code> est remplacé par la phrase personnalisée du destinataire, ou à défaut par la phrase standard du réseau.</span></div></div>'+
+   '<div class="row" style="margin-top:0"><button class="b sec sm" data-step="pers">Gérer mes réseaux</button><button class="b sec sm" data-cd="prof-add">Ajouter un expéditeur…</button><span class="small muted">Dans le texte du mail, <code>{phrase}</code> est remplacé par la phrase personnalisée du destinataire, ou à défaut par la phrase standard du réseau.</span></div></div>'+
   '<div class="panel"><h2>1. La carte</h2><div class="row" style="align-items:flex-start;margin-top:0"><div style="width:220px">'+(p.carteImage?'<img src="'+p.carteImage+'" alt="" style="width:100%;border:1px solid #ddd"><div class="small muted">'+kb+' Ko'+(kb>700?' — <b style="color:#b34000">lourde : visez moins de 600 Ko</b>':'')+'</div><button class="b sec sm" data-cd="delimg">Retirer</button>':'<div class="muted small" style="border:1px dashed #bbb;padding:30px 10px;text-align:center">Aucune image</div>')+
    '<label class="b sec sm" style="display:inline-block;margin-top:6px;cursor:pointer">'+(p.carteImage?'Remplacer l’image…':'Choisir l’image (PNG ou JPEG)…')+'<input type="file" accept="image/*" data-cimg hidden></label></div>'+
    '<div style="flex:1;min-width:320px"><div class="fields">'+inp(UI.ctype==='rem'?'carteObjetRem':'carteObjet','Objet du mail ('+(UI.ctype==='rem'?'remerciement':'initiative')+')',260)+inp('carteLien','Adresse de la page de la carte sur le site de la préfecture',340)+inp('carteBouton','Texte du bouton',160)+'<div class="field" style="flex:0 0 150px"><label>Largeur dans le mail</label><select data-par="carteLargeur">'+['600','700','800','900','1000'].map(w=>'<option value="'+w+'"'+(String(p.carteLargeur||'800')===w?' selected':'')+'>'+w+' px</option>').join('')+'</select></div></div>'+
@@ -1869,11 +1901,12 @@ function rCartes(m){
    (UI.pendingCard?'<div class="okbox"><b>Les fichiers sont prêts.</b><br>'+(UI.pendingCard.mode==='indiv'?'1) Décompressez le ZIP. 2) Ouvrez les fichiers .eml dans Thunderbird (ou glissez-les dans un dossier) puis envoyez-les. <b>Essayez d’abord avec 2 ou 3 messages.</b>':'Ouvrez le fichier .eml dans Thunderbird, relisez, puis envoyez.')+'<br>Puis confirmez : <button class="b vert" data-cd="sent">✔ J’ai envoyé les messages ('+UI.pendingCard.n+')</button> <button class="b sec" data-cd="unsent">Non, pas envoyés</button></div>':'')+'</div>';
 }
 function openFromBase(){UI.fb={q:'',cat:'',src:'',sel:new Set()};renderFromBase();}
-function fbList(){const f=UI.fb,q=norm(f.q),r=cardNet(),have=r?netIds(r.id):new Set();
+function fbNet(){return (UI.fbTarget&&S.nets.find(x=>x.id===UI.fbTarget))||cardNet();}
+function fbList(){const f=UI.fb,q=norm(f.q),r=fbNet(),have=r?netIds(r.id):new Set();
   let L=S.pers;if(f.src){const ids=netIds(+f.src);L=L.filter(p=>ids.has(p.id));}
   return L.filter(p=>!have.has(p.id)&&(!f.cat||s_(p.Categorie)===f.cat)&&(!q||norm(dispName(p)+' '+fonctions(p)).includes(q))).slice().sort((a,b)=>s_(a.Nom).localeCompare(s_(b.Nom),'fr')).slice(0,300);}
 function renderFromBase(){
-  const f=UI.fb,L=fbList(),r=cardNet();
+  const f=UI.fb,L=fbList(),r=fbNet();
   modal('<h2>Ajouter des destinataires au réseau « '+esc(r.Nom)+' »</h2><p class="small muted">Les personnes viennent de la base unique ; elles ne sont pas copiées. Celles qui sont déjà dans le réseau ne sont pas proposées.</p><div class="row" style="margin-top:0"><select id="fbs"><option value="">Toute la base</option>'+S.nets.filter(x=>x.id!==r.id&&(UI.pothers||s_(x.Proprietaire)===profNow().nom)).map(x=>'<option value="'+x.id+'"'+(+f.src===x.id?' selected':'')+'>Réseau '+esc(x.Nom)+'</option>').join('')+'</select><input id="fbq" type="search" placeholder="Rechercher…" value="'+esc(f.q)+'" style="flex:1;min-width:180px"><select id="fbc"><option value="">Toutes les catégories</option>'+persCats().map(c=>'<option value="'+esc(c.n)+'"'+(f.cat===c.n?' selected':'')+'>'+esc(c.n)+'</option>').join('')+'</select><button class="b sec sm" data-cd="fb-all">Tout cocher</button><button class="b sec sm" data-cd="fb-none">Tout décocher</button></div>'+
    '<div style="max-height:340px;overflow:auto;margin-top:8px"><table class="t"><tbody>'+L.map(i=>'<tr><td style="width:26px"><input type="checkbox" data-fbi="'+i.id+'"'+(f.sel.has(i.id)?' checked':'')+'></td><td><b>'+esc(dispName(i))+'</b><br><span class="small muted">'+esc(i.Categorie)+'</span></td><td class="small">'+esc(fonctions(i))+(emails(i.Email).length?'':' <span class="badge b-arev">sans e-mail</span>')+'</td></tr>').join('')+'</tbody></table></div>'+
    '<div class="row"><button class="b" data-cd="fb-add">Ajouter la sélection ('+f.sel.size+')</button><button class="b sec" data-act="close">Fermer</button></div>');
@@ -1901,12 +1934,12 @@ document.addEventListener('click',async ev=>{
     else if(a==='add'){UI.pnewNet=r.id;openPNew();}
     else if(a==='fiche'){UI.pcur=+t.dataset.id;UI.pnet=0;UI.pcat='';UI.pq='';UI.step='pers';render();}
     else if(a==='rm'){await grist.docApi.applyUserActions([['RemoveRecord','Appartenances',+t.dataset.id]]);await loadAll();render();toast('Retiré du réseau (la personne reste dans la base)');}
-    else if(a==='frombase')openFromBase();
+    else if(a==='frombase'){UI.fbTarget=0;openFromBase();}
     else if(a==='prof-add'){modal('<h2>Ajouter un expéditeur</h2><p class="small muted">Un expéditeur = une signature et une adresse d’expédition (ex. : Cabinet du sous-préfet de Castellane). Vous pourrez ensuite créer des réseaux à son nom.</p><div class="field"><label>Nom de l’expéditeur</label><input id="pnom"></div><div class="row"><button class="b" data-cd="prof-ok">Créer</button><button class="b sec" data-act="close">Annuler</button></div>');}
     else if(a==='prof-ok'){const n=s_($('#pnom').value).trim();if(!n){toast('Indiquez un nom.',true);return;}const L=profils();if(L.some(x=>norm(x.nom)===norm(n))){toast('Cet expéditeur existe déjà.',true);return;}const b=profNow();L.push({nom:n,signature:b.signature,from:'',init:b.init,rem:b.rem});await saveProfils(L);setProf(n);closeModal();render();}
     else if(a==='fb-all'){fbList().forEach(i=>UI.fb.sel.add(i.id));renderFromBase();}
     else if(a==='fb-none'){UI.fb.sel.clear();renderFromBase();}
-    else if(a==='fb-add'){const k=await addToNet(r.id,[...UI.fb.sel]);closeModal();await loadAll();render();toast(k+' personne(s) ajoutée(s) au réseau');}
+    else if(a==='fb-add'){const k=await addToNet(fbNet().id,[...UI.fb.sel]);closeModal();await loadAll();render();toast(k+' personne(s) ajoutée(s) au réseau');}
     else if(a==='paste'){modal('<h2>Coller une liste</h2><p class="small muted">Une personne par ligne, colonnes séparées par une tabulation (copier-coller depuis Excel) ou un point-virgule : <b>Civilité ; Prénom ; Nom ; Fonction ; E-mail</b>. Une simple liste d’adresses e-mail fonctionne aussi. Les personnes déjà connues de la base ne sont pas dupliquées.</p><textarea id="ptxt" style="min-height:200px;width:100%"></textarea><div class="row"><button class="b" data-cd="paste-ok">Ajouter</button><button class="b sec" data-act="close">Annuler</button></div>');}
     else if(a==='paste-ok'){const rows=parsePaste($('#ptxt').value);if(!rows.length){toast('Aucune ligne reconnue.',true);return;}const n0=S.pers.length,ids=await ensurePersons(rows,'Liste collée'),k=await addToNet(r.id,ids);closeModal();await loadAll();render();toast(k+' ajoutée(s) au réseau ('+(S.pers.length-n0)+' nouvelle(s) fiche(s) dans la base)');}
     else if(a==='csv'){const q=x=>'"'+s_(x).replace(/"/g,'""')+'"';const csv='﻿Civilité;Prénom;Nom;Fonction;E-mail;Formule d’appel;Phrase;Réseau\r\n'+cardMembers(r).map(x=>[x.p.Civilite,x.p.Prenom,x.p.Nom,fonctions(x.p),x.p.Email,cardFormule(x),cardPhrase(x,r),r.Nom].map(q).join(';')).join('\r\n');download(new Blob([csv],{type:'text/csv;charset=utf-8'}),'destinataires_cartes_'+norm(r.Nom).slice(0,30)+'_'+todayIso()+'.csv');}
@@ -1993,7 +2026,7 @@ async function doMigration(){
 }
 
 /* ===================== Personnalités : la base unique (v2) ===================== */
-UI.pnet=0;UI.pcat='';UI.pq='';UI.pchk=new Set();UI.pcur=0;UI.pothers=false;UI.pnews=false;
+UI.pnet=0;UI.pbase=false;UI.pcat='';UI.pq='';UI.pchk=new Set();UI.pcur=0;UI.pothers=false;UI.pnews=false;
 const PFIELDS=[['Civilite','Civilité','civs'],['Prenom','Prénom'],['Nom','Nom'],['Fonction1','Fonction'],['Fonction2','Fonction (suite)'],['Fonction3','Fonction (3)'],['Categorie','Catégorie','cats'],['Email','E-mail (plusieurs : séparés par ;)'],['Telephone','Téléphone'],['Adresse1','Adresse'],['Adresse2','Adresse (suite)'],['CP','Code postal'],['Ville','Ville'],['NotesProtocole','Notes de protocole']];
 function myNets(){const n=profNow().nom;return S.nets.filter(r=>UI.pothers||s_(r.Proprietaire)===n).sort((a,b)=>s_(a.Nom).localeCompare(s_(b.Nom),'fr'));}
 function netIds(rid){return new Set(S.app.filter(a=>a.Reseau===rid).map(a=>a.Personne));}
@@ -2010,12 +2043,13 @@ function persFiltered(){
 }
 function rPers(m){
   const nets=myNets(),cur=S.nets.find(r=>r.id===UI.pnet);if(UI.pnet&&!cur){UI.pnet=0;UI.pnews=false;}
-  m.innerHTML='<div class="w3"><div class="tree"><div class="th">LISTES DE PERSONNES</div>'+
-   '<div class="ti'+(!UI.pnet?' on':'')+'" data-p="net" data-id="0">Toute la base<span>'+S.pers.length+'</span></div>'+
+  if(!UI.pnet&&!UI.pbase&&nets.length)UI.pnet=nets[0].id;
+  m.innerHTML='<div class="w3"><div class="tree"><div class="th">MES RÉSEAUX</div>'+
    nets.map(r=>{const nw=netNews(r).length;return '<div class="ti'+(UI.pnet===r.id?' on':'')+'" data-p="net" data-id="'+r.id+'">'+esc(r.Nom)+(UI.pothers?' <small class="muted">('+esc(r.Proprietaire)+')</small>':'')+(nw?' <b class="dot" title="'+nw+' nouvelle(s) personne(s) dans la base">'+nw+'</b>':'')+'<span>'+netIds(r.id).size+'</span></div>';}).join('')+
-   (nets.length?'':'<div class="ti muted small">Aucun réseau pour « '+esc(profNow().nom)+' » : sélectionnez des personnes puis « Créer un réseau ».</div>')+
+   (nets.length?'':'<div class="ti muted small">Aucun réseau pour « '+esc(profNow().nom)+' » : utilisez « Nouveau réseau ».</div>')+
    '<div class="ti small" style="color:#5a5f6e"><label><input type="checkbox" data-p="others"'+(UI.pothers?' checked':'')+'> voir aussi les réseaux des autres</label></div>'+
-   '<div class="th">CATÉGORIES</div><div class="ti'+(!UI.pcat?' on':'')+'" data-p="cat" data-c="">Toutes</div>'+persCats().map(c=>'<div class="ti'+(UI.pcat===c.n?' on':'')+'" data-p="cat" data-c="'+esc(c.n)+'">'+esc(c.n||'(sans catégorie)')+'<span>'+c.k+'</span></div>').join('')+'</div>'+
+   '<div class="th">LA BASE</div><div class="ti'+(!UI.pnet?' on':'')+'" data-p="net" data-id="0">Toute la base<span>'+S.pers.length+'</span></div>'+
+   '<div class="th">FILTRER PAR CATÉGORIE</div><div class="ti'+(!UI.pcat?' on':'')+'" data-p="cat" data-c="">Toutes</div>'+persCats().map(c=>'<div class="ti'+(UI.pcat===c.n?' on':'')+'" data-p="cat" data-c="'+esc(c.n)+'">'+esc(c.n||'(sans catégorie)')+'<span>'+c.k+'</span></div>').join('')+'</div>'+
    '<div class="mid"><div id="pnews"></div><div class="row" style="padding:8px"><input id="pq" type="search" placeholder="Rechercher un nom, une fonction…" value="'+esc(UI.pq)+'" style="flex:1;min-width:180px"><span class="muted small" id="pcnt"></span></div><div id="ptab" class="scroll"></div></div>'+
    '<div class="det" id="pdet"></div></div><datalist id="civs">'+[...new Set(S.pers.map(p=>s_(p.Civilite)).filter(Boolean))].sort().map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><datalist id="cats">'+persCats().map(c=>'<option value="'+esc(c.n)+'">').join('')+'</datalist>';
   persTable();persDet();persNews();
@@ -2040,9 +2074,9 @@ function persDet(){
 }
 function ribbonPers(){
   const g=(t,c)=>'<div class="grp">'+c+'<em>'+t+'</em></div>',cur=S.nets.find(r=>r.id===UI.pnet);
-  return g('Personnes',ribbonBtn('plus','Nouvelle<br>personne','data-p="new"'))+
-   g('Sélection ('+UI.pchk.size+')',ribbonBtn('users','Créer<br>un réseau','data-p="netnew"')+ribbonBtn('imp','Ajouter<br>à un réseau','data-p="netadd"')+ribbonBtn('users','Ajouter des<br>catégories…','data-p="catadd"')+(cur?ribbonBtn('check','Retirer des<br>catégories…','data-p="catrm"'):'')+(cur?ribbonBtn('check','Retirer<br>du réseau','data-p="netrm"'):'')+ribbonBtn('mail','Inviter dans la<br>campagne en cours','data-p="tocamp"'))+
-   (cur?g('Réseau « '+esc(cur.Nom)+' »',ribbonBtn('edit','Renommer','data-p="netren"')+ribbonBtn('sheet','Dupliquer<br>(année suivante)','data-p="netdup"')+ribbonBtn('print','Supprimer','data-p="netdel"')):'');
+  return g('Réseaux',ribbonBtn('users','Nouveau<br>réseau','data-p="netnew"')+(cur?ribbonBtn('edit','Renommer','data-p="netren"')+ribbonBtn('sheet','Dupliquer<br>(année suivante)','data-p="netdup"')+ribbonBtn('print','Supprimer','data-p="netdel"'):''))+
+   (cur?g('Personnes du réseau « '+esc(cur.Nom)+' »',ribbonBtn('plus','Ajouter depuis<br>la base…','data-p="netfill"')+ribbonBtn('imp','Ajouter des<br>catégories…','data-p="catadd"')+ribbonBtn('check','Retirer des<br>catégories…','data-p="catrm"')+ribbonBtn('users','Retirer les<br>cochées','data-p="netrm"')):'')+
+   g('Personnes',ribbonBtn('plus','Nouvelle<br>personne','data-p="new"')+ribbonBtn('imp','Cochées vers<br>un autre réseau','data-p="netadd"')+ribbonBtn('mail','Inviter dans la<br>campagne en cours','data-p="tocamp"'));
 }
 async function persReload(){await loadAll();}
 function pickedIds(){let ids=[...UI.pchk].filter(id=>pById(id));return ids;}
@@ -2074,7 +2108,7 @@ async function addPersonRaw(f){
 document.addEventListener('click',async ev=>{
   const t=ev.target.closest('[data-p]');if(!t)return;const a=t.dataset.p,id=+t.dataset.id||0;
   try{
-   if(a==='net'){UI.pnet=id;UI.pnews=false;UI.pcat='';UI.pchk=new Set();rPers($('#wbody'));render();return;}
+   if(a==='net'){UI.pnet=id;UI.pbase=!id;UI.pnews=false;UI.pcat='';UI.pchk=new Set();rPers($('#wbody'));render();return;}
    if(a==='cat'){UI.pcat=t.dataset.c;rPers($('#wbody'));return;}
    if(a==='others'){UI.pothers=t.checked;rPers($('#wbody'));return;}
    if(a==='chk'){t.checked?UI.pchk.add(id):UI.pchk.delete(id);persTable();const rb=document.querySelector('.ribbon');if(rb)rb.innerHTML=ribbonPers();return;}
@@ -2105,6 +2139,7 @@ document.addEventListener('click',async ev=>{
    if(a==='netadd'){const ids=pickedIds(),L=myNets();if(!ids.length){toast('Cochez d’abord des personnes.',true);return;}
      modal('<h2>Ajouter '+ids.length+' personne(s) à un réseau</h2>'+(L.length?'<div class="field"><label>Réseau</label><select id="na">'+L.map(r=>'<option value="'+r.id+'"'+(r.id===UI.pnet?' selected':'')+'>'+esc(r.Nom)+'</option>').join('')+'</select></div>':'<p class="muted">Aucun réseau : créez-en un d’abord.</p>')+'<div class="row">'+(L.length?'<button class="b" data-p="netaddok">Ajouter</button>':'')+'<button class="b sec" data-act="close">Annuler</button></div>');return;}
    if(a==='netaddok'){const rid=+$('#na').value,k=await addToNet(rid,pickedIds());closeModal();await persReload();render();toast(k+' personne(s) ajoutée(s) ('+(pickedIds().length-k)+' déjà présente(s))');return;}
+   if(a==='netfill'){UI.fbTarget=UI.pnet;openFromBase();return;}
    if(a==='catadd'||a==='catrm'){
      const rm=a==='catrm',cur=S.nets.find(r=>r.id===UI.pnet),L=myNets();
      if(rm&&!cur)return;
@@ -2143,7 +2178,7 @@ document.addEventListener('click',async ev=>{
    if(a==='tocamp'){const ids=pickedIds(),c=curCamp();if(!ids.length){toast('Cochez d’abord des personnes (ou choisissez un réseau puis « Tout cocher »).',true);return;}
      const have=new Set(S.invAll.filter(r=>campOf(r)===c.id).map(r=>r.Personne)),add=ids.filter(p=>!have.has(p));
      modal('<h2>Inviter dans « '+esc(c.Nom)+' »</h2><p>'+add.length+' personne(s) seront ajoutées à la campagne en cours'+(ids.length-add.length?' ('+(ids.length-add.length)+' y figurent déjà)':'')+'.</p><div class="row"><button class="b" data-p="tocampok">Ajouter à la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');UI.pAdd=add;return;}
-   if(a==='tocampok'){const c=curCamp(),add=UI.pAdd||[];if(add.length)await act(bulkInv(add.map(p=>({Campagne:c.id,Personne:p}))));closeModal();UI.pchk=new Set();await persReload();render();toast(add.length+' personne(s) ajoutée(s) à la campagne');return;}
+   if(a==='tocampok'){const c=curCamp(),add=UI.pAdd||[];if(add.length){const sn=(S.nets.find(x=>x.id===UI.pnet)||{}).Nom||'';await act(bulkInv(add.map(p=>({Campagne:c.id,Personne:p,Source:sn}))));}closeModal();UI.pchk=new Set();await persReload();render();toast(add.length+' personne(s) ajoutée(s) à la campagne');return;}
   }catch(e){toast('Erreur : '+(e.message||e),true);}
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='pq'){UI.pq=ev.target.value;persTable();}});
