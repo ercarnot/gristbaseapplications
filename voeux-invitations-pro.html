@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vœux – Invitations</title>
+<title>Protocole 04</title>
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <style>
 :root{--bleu:#000091;--bleu2:#e3e3fd;--bleu3:#f5f5fe;--rouge:#e1000f;--gris:#f6f6f6;--bord:#dddddd;--txt:#161616;--mute:#555;--vert:#18753c;--vert2:#b8fec9;--orange:#b34000;--orange2:#ffe9e6;--jaune2:#feebd0}
@@ -222,6 +222,76 @@ table.t tr:hover td{background:#f6f8fe}
 .wtab{font-size:13.5px}
 .ti .dot{margin-left:4px}
 .tree{overflow:auto}
+/* ===== Protocole 04 – v3 ===== */
+:root{--base:#000091;--camp:#18753c;--line:#dddddd}
+html,body{background:#fff;font-size:14px;overflow:hidden}
+#win{display:flex;flex-direction:column;height:100vh;border-top:0;background:#fff}
+.hd{display:flex;align-items:stretch;background:#fff;color:#222;height:58px;border-bottom:1px solid var(--line);flex:none}
+.logo{display:flex;align-items:center;gap:12px;padding:0 24px 0 18px}
+.logo i{width:36px;height:36px;border-radius:6px;background:var(--base);color:#fff;display:grid;place-items:center;font-style:normal;font-family:Palatino,"Palatino Linotype","Book Antiqua","URW Palladio L",Georgia,serif;font-size:26px;font-weight:700;line-height:1}
+.logo b{font-size:16.5px;display:block;line-height:1.1;color:#161616}.logo span{font-size:11px;color:#777}
+.sp{display:flex;gap:4px;height:100%}
+.sp div{padding:0 20px;display:flex;align-items:center;gap:9px;cursor:pointer;color:#555;border-bottom:4px solid transparent;font-size:14px;font-weight:600;margin-bottom:-1px}
+.sp div:hover{background:#f5f5f8;color:#161616}
+.sp div.on.home{color:#161616;border-bottom-color:#161616}
+.sp div.on.base{color:var(--base);border-bottom-color:var(--base);background:#f1f1fb}
+.sp div.on.camp{color:var(--camp);border-bottom-color:var(--camp);background:#eef7f1}
+.ic3{flex:none}
+.hd .right{margin-left:auto;display:flex;gap:10px;align-items:center;padding-right:16px}
+.hd .pl{padding:5px 13px;border:1px solid #c9c9d3;border-radius:4px;background:#fff;font-size:13px;cursor:pointer;color:#333;display:inline-flex;gap:6px;align-items:center}
+.hd .pl:hover,.hd .pl.on{background:#f1f1fb;border-color:#9a9aef}
+.lay{flex:1;display:flex;min-height:0;background:#fff}
+.sidenav{width:236px;flex:none;background:#f5f5f8;border-right:1px solid var(--line);padding:10px 0;overflow:auto}
+.sidenav h6{margin:0;padding:12px 18px 5px;font-size:11px;letter-spacing:.7px;color:#777;font-weight:700}
+.sidenav a{display:flex;align-items:center;gap:8px;padding:10px 16px 10px 14px;cursor:pointer;color:#222;border-left:4px solid transparent;text-decoration:none}
+.sidenav a:hover{background:#ececf2}
+.sidenav a.on{background:#fff;font-weight:700;border-left-color:var(--cur)}
+.sidenav a .n{margin-left:auto;font-size:12px;color:#777;font-weight:400}.sidenav a .n.warn{color:#b34000;font-weight:700}
+.base-c{--cur:var(--base)}.camp-c{--cur:var(--camp)}
+.sidenav .camps a{flex-direction:column;align-items:flex-start;gap:4px}
+.sidenav a.neu{color:var(--camp);font-weight:600;margin-top:6px}.sidenav a.sm{font-size:12.5px;color:#555}
+.mainc{flex:1;min-width:0;overflow:auto;padding:22px 32px 40px}
+.mainc .wbody{flex:none;overflow:visible;padding:0}
+.mainc .wbody>*:not(.w3){margin-left:0;margin-right:0;max-width:1180px}
+.mainc .wbody>h1.wh{margin-top:4px}
+.mainc .w3{height:calc(100vh - 330px);min-height:420px;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.mainc .wbody>.w3{max-width:none}
+h1.ph{font-size:23px;font-weight:700;color:#161616;margin:0 0 4px}
+.crumb{font-size:12.5px;color:#666;margin-bottom:6px}
+.lead{font-size:13.5px;color:#555;margin:0 0 16px}
+.steps{display:flex;margin:6px 0 20px;max-width:1180px}
+.steps div{flex:1;padding:10px 4px;text-align:center;font-size:13px;color:#444;background:#f6f6fb;border:1px solid #ccd;margin-right:-1px;cursor:pointer}
+.steps div:hover{background:#ececf8}
+.steps div.on{background:var(--camp);color:#fff;border-color:var(--camp);font-weight:700}
+.steps div.gear{flex:.8;background:#fff}.steps div.gear.on{background:var(--camp)}
+.cards3{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;max-width:1180px}
+.card3{border:1px solid var(--line);border-radius:4px;padding:16px 18px;background:#fff}
+.top3{border-left:5px solid var(--cur,var(--camp))}
+.camp-c .top3,#win .cards3 .top3{border-left-color:var(--camp)}
+.base-c .top3{border-left-color:var(--base)}
+.card3 h3{margin:0 0 2px;font-size:15.5px;font-weight:700;color:#161616}.sub3{color:#777;font-size:12.5px}
+.big3{margin:10px 0 2px;color:#555}.big3 b{font-size:26px;color:#161616;margin-right:4px}
+.sec3{font-size:12px;letter-spacing:.8px;font-weight:700;color:#666;margin:24px 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1180px}
+.kpi3{border:1px solid var(--line);border-radius:4px;padding:14px 18px}.kpi3 b{display:block;font-size:28px;color:var(--base);line-height:1.1}.kpi3 span{color:#666;font-size:13px}.kpi3.wr b{color:#b34000}
+.b3{display:inline-block;padding:1px 10px;border-radius:12px;font-size:12px;font-weight:600;margin:1px 2px 1px 0;white-space:nowrap}
+.b3.g{background:#e3f4e8;color:#0b5a28}.b3.o{background:#fff1e5;color:#b34000}.b3.n{background:#eee;color:#444}.b3.bl{background:#e8e8fb;color:var(--base)}.b3.cat{background:#fff;border:1px solid #b5b5f0;color:var(--base)}
+.tb3{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap;max-width:1180px}.tb3 .sep{flex:1}.tb3 input[type=search]{min-width:260px}
+.lnk{color:var(--base);cursor:pointer;text-decoration:none}.lnk:hover{text-decoration:underline}.red3{color:#ce0500!important}
+button.b.sec.red3{border-color:#f0b8b6}
+.chklist{max-height:300px;overflow:auto;border:1px solid #eee;border-radius:4px;padding:6px 8px}.chklist label{display:flex;gap:8px;padding:3px 0;align-items:center}
+.rowx{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px solid #f1f1f1}
+.okbox3{background:#e6f6ea;border-left:5px solid var(--camp);padding:10px 14px;margin:12px 0;border-radius:3px;max-width:1180px}
+.alert3{background:#fff1e5;border:1px solid #f0c9a6;border-left:5px solid #b34000;border-radius:4px;padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;max-width:1180px}.alert3 span{flex:1}
+.who{margin-bottom:14px;max-width:1180px}.who .chips{margin:10px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.lab3{font-size:11px;letter-spacing:.6px;color:#777;font-weight:700;margin-right:4px}
+.who .x{margin-left:4px;color:#999;cursor:pointer;text-decoration:none;font-weight:700}.who .x:hover{color:#ce0500}
+.pills3{display:flex;border-bottom:1px solid var(--line);margin-bottom:14px;max-width:1180px}.pills3 button{border:0;background:none;padding:8px 18px;font:inherit;cursor:pointer;color:#444;border-bottom:3px solid transparent}.pills3 button.on{color:var(--camp);font-weight:700;border-bottom-color:var(--camp)}
+#envobody>h1.wh{display:none}
+.statusbar{background:#161616;color:#ddd;flex:none}.statusbar a{color:#fff}
+.dot{background:#e1000f;color:#fff;border-radius:9px;padding:0 6px;font-size:11px}
+.grid2{max-width:1180px}
+.opt3{margin:8px 0}
+table.t th{position:static}
 </style>
 </head>
 <body>
@@ -251,7 +321,7 @@ const SCHEMA={
   C('DateInvitation','Text','Date d’invitation'),C('NbRelances','Int','Nb relances'),C('DateRelance','Text','Dernière relance'),
   C('Rang','Int','Rang (préséance)'),C('NotesProtocole','Text','Notes protocole'),C('PresentAnneePrecedente','Bool','Présent l’an dernier'),
   C('ListeAttente','Bool','Liste d’attente'),C('Arrive','Bool','Arrivé(e) le jour J'),C('Remarques','Text','Remarques'),
-  C('ReponseModifiee','Bool','Réponse modifiée (à vérifier)'),C('Telephone','Text','Téléphone'),C('ARevoir','Bool','Fiche à vérifier'),C('NoteVerif','Text','Motif de la vérification'),C('Historique','Text','Historique des modifications'),C('Campagne','Int','Campagne (id)')],
+  C('ReponseModifiee','Bool','Réponse modifiée (à vérifier)'),C('Telephone','Text','Téléphone'),C('ARevoir','Bool','Fiche à vérifier'),C('NoteVerif','Text','Motif de la vérification'),C('Historique','Text','Historique des modifications'),C('Campagne','Int','Campagne (id)'),C('EmailsPro','Text','E-mails professionnels'),C('HorsReseau','Bool','N’est plus dans le réseau')],
  Reponses:[C('Nom','Text','Nom'),C('Prenom','Text','Prénom'),C('Fonction','Text','Fonction ou titre'),
   C('Categorie','Choice','Votre catégorie',{widgetOptions:JSON.stringify({choices:[AUTRE]})}),
   C('Email','Text','Adresse e-mail'),
@@ -264,14 +334,14 @@ const SCHEMA={
  Categories:[C('Nom','Text','Nom'),C('Ordre','Int','Ordre'),C('PubForm','Bool','Proposée dans le formulaire')],
  Parametres:[C('Cle','Text','Clé'),C('Valeur','Text','Valeur')],
  Cartes:[C('Civilite','Text','Civilité'),C('Prenom','Text','Prénom'),C('Nom','Text','Nom'),C('Fonction','Text','Fonction'),C('Email','Text','Email'),C('Formule','Text','Formule d’appel'),C('Source','Text','Source'),C('InviteId','Int','Invité (id)'),C('DateEnvoi','Text','Carte d’initiative envoyée le'),C('DateRemerciement','Text','Carte de remerciement envoyée le'),C('Reseau','Text','Réseau (expéditeur)'),C('PhraseCarte','Text','Phrase personnalisée')],
- Campagnes:[C('Nom','Text','Nom'),C('Type','Text','Type'),C('Statut','Text','Statut'),C('Defaut','Bool','Campagne principale'),C('TableReponses','Text','Table des réponses'),C('Reglages','Text','Réglages (JSON)'),C('Ordre','Int','Ordre'),C('DateCreation','Text','Créée le'),C('Reseau','Text','Réseau')]
+ Campagnes:[C('Nom','Text','Nom'),C('Type','Text','Type'),C('Statut','Text','Statut'),C('Defaut','Bool','Campagne principale'),C('TableReponses','Text','Table des réponses'),C('Reglages','Text','Réglages (JSON)'),C('Ordre','Int','Ordre'),C('DateCreation','Text','Créée le'),C('Reseau','Text','Réseau'),C('ReseauxIds','Text','Réseaux liés (JSON)'),C('CatsLiees','Text','Catégories liées (JSON)')]
 };
 /* ===== Base unique des personnalités (v2) ===== */
-const PF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole','ARevoir','NoteVerif'];
+const PF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole','ARevoir','NoteVerif','EmailsPro'];
 const PFSET=new Set(PF);
 SCHEMA.Personnes=SCHEMA.Invites.filter(c=>PFSET.has(c.id)).concat([C('Origine','Text','Origine')]);
 SCHEMA.Invites.push(C('Personne','Int','Personne (id)'));SCHEMA.Invites.push(C('Source','Text','Réseau(x) d’origine'));
-SCHEMA.Reseaux=[C('Nom','Text','Nom'),C('Proprietaire','Text','Propriétaire (réseau d’expéditeur)'),C('StdInit','Text','Phrase standard – initiative'),C('StdRem','Text','Phrase standard – remerciement'),C('DateCreation','Text','Créé le'),C('VuJusqua','Int','Personnes de la base déjà vues (id max)')];
+SCHEMA.Reseaux=[C('Nom','Text','Nom'),C('Proprietaire','Text','Propriétaire (réseau d’expéditeur)'),C('StdInit','Text','Phrase standard – initiative'),C('StdRem','Text','Phrase standard – remerciement'),C('DateCreation','Text','Créé le'),C('VuJusqua','Int','Personnes de la base déjà vues (id max)'),C('Categories','Text','Catégories entières (JSON)'),C('Exclus','Text','Personnes exclues (JSON)')];
 SCHEMA.Appartenances=[C('Personne','Int','Personne (id)'),C('Reseau','Int','Réseau (id)'),C('Phrase','Text','Phrase personnalisée'),C('Formule','Text','Formule d’appel')];
 SCHEMA.EnvoisCartes=[C('Reseau','Int','Réseau (id)'),C('Personne','Int','Personne (id)'),C('Type','Text','Type (init/rem)'),C('Annee','Int','Année'),C('Date','Text','Envoyée le')];
 const DEF={
@@ -292,7 +362,7 @@ const STAT_LABEL={ainviter:'À inviter',invite:'Invité, sans réponse',relance:
 
 /* ------------------------------ état ------------------------------ */
 const S={camps:[],invAll:[],inv:[],rep:[],env:[],cat:[],car:[],par:{},parId:{},pers:[],nets:[],app:[],cenv:[]};
-const UI={step:'liste',rsub:'traiter',q:'',fcat:'',fstat:'',dup:false,pending:null,pendingNotif:null,att:{invitation:null,relance:null},jq:'',printHtml:'',printName:'',incAll:false,val:null,syncInfo:''};
+const UI={step:'home',pbase:true,pchk:new Set(),rsub:'traiter',q:'',fcat:'',fstat:'',dup:false,pending:null,pendingNotif:null,att:{invitation:null,relance:null},jq:'',printHtml:'',printName:'',incAll:false,val:null,syncInfo:''};
 let busy=false;
 
 /* ----------------------------- utilitaires ----------------------------- */
@@ -420,7 +490,7 @@ async function setPar(k,v){
 }
 async function ensureCategories(){
   const known=new Set(S.cat.map(c=>c.Nom));const missing=[];
-  S.inv.forEach(i=>{const c=s_(i.Categorie);if(c&&!known.has(c)){known.add(c);missing.push(c);}});
+  S.pers.forEach(i=>{const c=s_(i.Categorie);if(c&&!known.has(c)){known.add(c);missing.push(c);}});
   if(!missing.length)return;
   let o=S.cat.reduce((m,c)=>Math.max(m,c.Ordre||0),0);
   await act(missing.map(n=>['AddRecord','Categories',null,{Nom:n,Ordre:++o,PubForm:true}]));
@@ -536,10 +606,14 @@ function repState(r){
   return {k:'val',t:'À valider',c};
 }
 const pendingReps=()=>S.rep.filter(r=>{const k=repState(r).k;return k==='val'||k==='bad';});
-function applyActions(r,inv,extra){
+function applyActions(r,inv,extra,o){
   const f=Object.assign(respFields(r),extra||{});
   if(answered(inv)&&(inv.Reponse!==f.Reponse||(+inv.NbAccompagnants||0)!==f.NbAccompagnants||s_(inv.RepresentePar)!==f.RepresentePar))f.ReponseModifiee=true;
-  const e=emailKey(r);if(e&&!emails(inv.Email).includes(e))f.Email=(s_(inv.Email).trim()?s_(inv.Email).trim()+' ; ':'')+e;
+  const e=emailKey(r);
+  if(e&&!emails(inv.Email).includes(e)){const mode=(o&&o.mail)||'keep',cur=emails(inv.Email);
+    if(mode==='keep')f.Email=cur.concat([e]).join(' ; ');else if(mode==='new')f.Email=[e].concat(cur).join(' ; ');else if(mode==='replace')f.Email=e;
+    if(mode!=='none'&&o&&o.lab==='Pro')f.EmailsPro=emails(inv.EmailsPro).concat([e]).join(' ; ');}
+  if(o&&o.fn&&s_(r.Fonction).trim()){const slot=['Fonction2','Fonction3'].find(k=>!s_(inv[k]).trim());if(slot)f[slot]=s_(r.Fonction).trim();}
   if(!inv.Fonction1&&r.Fonction)f.Fonction1=r.Fonction;
   if(!inv.Prenom&&r.Prenom)f.Prenom=r.Prenom;if(!inv.Nom&&r.Nom)f.Nom=r.Nom;
   Object.assign(inv,f);r.Traitee=true;r.Invite=inv.id;
@@ -568,7 +642,7 @@ async function mergeInvites(keepId,dropIds){
 async function refresh(silent){
   if(busy)return;busy=true;
   try{
-    await loadAll();await ensureCategories();await initFormCats();const n=await syncReponses();
+    await loadAll();await ensureCategories();{const ch=await syncCampaigns();if(ch)await loadAll();}await initFormCats();const n=await syncReponses();
     UI.syncInfo='Actualisé à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
     if(n&&!silent)toast(n+' réponse(s) du formulaire intégrée(s) automatiquement');
   }catch(e){console.error(e);toast('Erreur de chargement : '+(e.message||e),true);}
@@ -842,14 +916,14 @@ async function generate(type,test,confirmed){
     const a=emails(p.adresseTest);if(!a.length){toast('Indiquez une adresse de test dans Réglages.',true);return;}
     download(new Blob([buildEml(type,a,att)],{type:'message/rfc822'}),'TEST_'+type+'.eml');toast('Fichier de test généré');return;
   }
-  const list=eligible(type);const addrs=[...new Set(list.flatMap(i=>emails(i.Email)))];
+  const list=eligible(type);const addrs=[...new Set(list.flatMap(i=>sendEmails(i)))];
   if(!addrs.length){toast('Aucun destinataire.',true);return;}
   if(p.modeEnvoi==='indiv'){
-    const dest=list.filter(i=>emails(i.Email).length);
+    const dest=list.filter(i=>sendEmails(i).length);
     if(dest.length>1&&!confirmed){
       modal('<h2>Confirmer la préparation de '+dest.length+' messages</h2><div class="warn">Un message <b>personnalisé</b> (formule d’appel propre à chacun, un seul destinataire visible) sera préparé pour chacun des <b>'+dest.length+'</b> destinataires, regroupés dans <b>un seul fichier ZIP</b> à décompresser puis à ouvrir ou glisser dans Thunderbird.</div><p>Pour un <b>message unique en copie cachée</b>, annulez et changez le mode d’envoi.</p><div class="row"><button class="b sec" data-act="close">Annuler</button><button class="b'+(dest.length>50?' red':'')+'" data-gen-ok="'+type+'">Oui, préparer '+dest.length+' messages</button></div>');
       return;}
-    const files=dest.map((i,k)=>({name:(type==='relance'?'Relance':'Invitation')+'_'+String(k+1).padStart(3,'0')+'_'+(norm(i.Nom||i.Email).slice(0,24)||'dest')+'.eml',data:buildEml(type,[],att,{formule:formuleAuto(i),to:emails(i.Email)[0]})}));
+    const files=dest.map((i,k)=>({name:(type==='relance'?'Relance':'Invitation')+'_'+String(k+1).padStart(3,'0')+'_'+(norm(i.Nom||i.Email).slice(0,24)||'dest')+'.eml',data:buildEml(type,[],att,{formule:formuleAuto(i),to:sendEmails(i)[0]})}));
     if(files.length===1)download(new Blob([files[0].data],{type:'message/rfc822'}),files[0].name);else download(makeZip(files),(type==='relance'?'Relances':'Invitations')+'_personnalisees_'+todayIso()+'.zip');
     UI.pending={type,ids:dest.map(i=>i.id),n:dest.length,files:dest.length,indiv:true};render();return;}
   const groups=lots(addrs,p.tailleLot);
@@ -947,7 +1021,7 @@ function render(){
 const headS=(n,t,lead)=>'<h1 class="wh">'+t+'</h1><p class="lead">'+lead+'</p>';
 const fig=(n,l,c)=>'<div class="fig"><b'+(c?' style="color:'+c+'"':'')+'>'+n+'</b><span>'+l+'</span></div>';
 function foot(){return '';}
-function badge(i){const k=status(i);const dot={ainviter:'#aaa',invite:'#e0a000',relance:'#d33',present:'#18753c',excuse:'#777',represente:'#777',sansmail:'#6b006b',attente:'#e0a000'}[k];return '<span class="sdot" style="background:'+dot+'"></span>'+STAT_LABEL[k]+(i.ReponseModifiee?' <span class="badge b-modif" title="La personne a changé sa réponse">modifiée</span>':'')+(i.ARevoir?' <span class="badge b-arev" title="'+esc(i.NoteVerif)+'">à vérifier</span>':'');}
+function badge(i){const k=status(i);const dot={ainviter:'#aaa',invite:'#e0a000',relance:'#d33',present:'#18753c',excuse:'#777',represente:'#777',sansmail:'#6b006b',attente:'#e0a000'}[k];return '<span class="sdot" style="background:'+dot+'"></span>'+STAT_LABEL[k]+(i.ReponseModifiee?' <span class="badge b-modif" title="La personne a changé sa réponse">modifiée</span>':'')+(i.HorsReseau?' <span class="badge b-arev" title="Cette personne a déjà été invitée ou a répondu : elle est conservée">n’est plus dans le réseau</span>':'')+(i.ARevoir?' <span class="badge b-arev" title="'+esc(i.NoteVerif)+'">à vérifier</span>':'');}
 
 /* ===================== Campagnes ===================== */
 UI.camp=0;UI.cfs=null;
@@ -1020,8 +1094,9 @@ async function createCamp(f){
   const res=await grist.docApi.applyUserActions([['AddRecord','Campagnes',null,{Nom:f.nom,Type:f.type||'Invitation',Statut:'Ouverte',Defaut:false,Reseau:pf.nom,TableReponses:table,Reglages:JSON.stringify(reg),Ordre:S.camps.length+1,DateCreation:todayIso()}],['AddTable',table,SCHEMA.Reponses.map(spec)]]);
   const id=res&&res.retValues&&res.retValues[0];
   if(f.copy&&src){const rows=copyRows(S.invAll.filter(r=>campOf(r)===src.id),id);if(rows.length)await act(bulkInv(rows));}
-  if(f.fromNet&&f.fromNet.length){S.camps=await fetchRows('Campagnes');await addNetsToCamp(id,f.fromNet,f.copy&&src?new Set(S.invAll.filter(r=>campOf(r)===src.id).map(r=>r.Personne)):null);}
-  S.camps=await fetchRows('Campagnes');
+  if(false&&f.fromNet&&f.fromNet.length){S.camps=await fetchRows('Campagnes');await addNetsToCamp(id,f.fromNet,f.copy&&src?new Set(S.invAll.filter(r=>campOf(r)===src.id).map(r=>r.Personne)):null);}
+  {const ids=(f.fromNet||[]).filter(x=>x!=='all');await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{ReseauxIds:JSON.stringify(ids),CatsLiees:JSON.stringify(f.fromCats||[])}]]);}
+  S.camps=await fetchRows('Campagnes');await loadAll();await syncCampaigns();await loadAll();
   return id||S.camps[S.camps.length-1].id;
 }
 /* ---- onglet Campagnes ---- */
@@ -1041,7 +1116,7 @@ function openNewCamp(from){
    '<div class="field"><label>Au nom de</label><select id="cr">'+profils().map(x=>'<option'+(x.nom===profNow().nom?' selected':'')+'>'+esc(x.nom)+'</option>').join('')+'</select></div><div class="field"><label>Reprendre les réglages (textes du mail…) d’une campagne existante</label><select id="cf"><option value="">Non, partir d’un modèle standard</option>'+L.map(c=>'<option value="'+c.id+'"'+(from===c.id?' selected':'')+'>'+esc(c.Nom)+'</option>').join('')+'</select></div>'+
    '<p><label><input type="checkbox" id="cc"'+(from?' checked':'')+'> Reprendre aussi ses invités (sans leurs réponses)</label></p>'+
    '<div class="field"><label>Inviter les personnes de réseaux (facultatif, autant que vous voulez)</label><div style="max-height:150px;overflow:auto;border:1px solid #ddd;padding:6px">'+(myNets().map(r=>'<label style="display:flex;gap:8px;padding:2px 0"><input type="checkbox" data-cnets="'+r.id+'"><span>'+esc(r.Nom)+' <span class="muted small">('+netIds(r.id).size+')</span></span></label>').join('')||'<span class="muted small">Aucun réseau : créez-en dans « Mes réseaux ».</span>')+'<label style="display:flex;gap:8px;padding:2px 0"><input type="checkbox" data-cnets="all"><span>Toute la base <span class="muted small">('+S.pers.length+')</span></span></label></div></div>'+
-   '<div class="row"><button class="b" data-ca="new-ok">Créer la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');
+   catsField()+'<div class="row"><button class="b" data-ca="new-ok">Créer la campagne</button><button class="b sec" data-act="close">Annuler</button></div>');
 }
 /* ---- assistant formulaire ---- */
 function formTexts(c){
@@ -1116,7 +1191,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='new')openNewCamp(0);
     else if(a==='new-ok'){const nom=s_($('#cn').value).trim();if(!nom){toast('Donnez un nom à la campagne.',true);return;}
       if(S.camps.some(c=>norm(c.Nom)===norm(nom))){toast('Ce nom existe déjà.',true);return;}
-      const nid=await createCamp({net:$('#cr').value,nom,date:$('#cd').value.trim(),lieu:$('#cl').value.trim(),from:$('#cf').value,copy:$('#cc').checked,fromNet:[...document.querySelectorAll('#modal [data-cnets]:checked')].map(x=>x.dataset.cnets==='all'?'all':+x.dataset.cnets)});
+      const nid=await createCamp({net:$('#cr').value,nom,date:$('#cd').value.trim(),lieu:$('#cl').value.trim(),type:($('#ctype')||{}).value||'Invitation',fromCats:[...document.querySelectorAll('#modal [data-ccats]:checked')].map(x=>x.dataset.ccats),from:$('#cf').value,copy:$('#cc').checked,fromNet:[...document.querySelectorAll('#modal [data-cnets]:checked')].map(x=>x.dataset.cnets==='all'?'all':+x.dataset.cnets)});
       closeModal();setCampId(nid);await loadAll();await syncFormChoices();render();openFormWizard(nid);}
     else if(a==='archive'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Archivée'}]]);S.camps=await fetchRows('Campagnes');if(UI.camp===id)pickCamp();await loadAll();render();toast('Campagne archivée');}
     else if(a==='restore'){await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',id,{Statut:'Ouverte'}]]);S.camps=await fetchRows('Campagnes');render();}
@@ -1240,8 +1315,8 @@ function attHtml(key,label){
   return '<div class="panel"><h2>'+label+'</h2>'+(f?'<p><b>📎 '+esc(f.name)+'</b> <span class="muted small">('+Math.max(1,Math.round(f.size/1024))+' Ko'+(f.size>8*1024*1024?' — <b style="color:#b34000">volumineux : certaines messageries refusent plus de 10 Mo</b>':'')+')</span> <button class="b sec sm" data-attdel="'+key+'">Retirer</button></p><p class="small muted">Le fichier sera joint à chaque message préparé. Il n’est conservé que pendant cette session : à rejoindre si vous rechargez la page.</p>':'<p class="small muted">Facultatif. Tout type de fichier est accepté, y compris un PDF.</p><label class="b sec sm" style="display:inline-block;cursor:pointer">Choisir un fichier…<input type="file" data-att="'+key+'" accept=".pdf,application/pdf,.doc,.docx,.odt,.xlsx,.ods,image/*" hidden></label>')+'</div>';
 }
 function sendPage0(m,type){
-  const rel=type==='relance',list=eligible(type),addr=new Set(list.flatMap(i=>emails(i.Email))).size,miss=missingSettings(),T=stats().T;
-  const indiv=P().modeEnvoi==='indiv',lot=+P().tailleLot||0,nbMsg=indiv?list.filter(i=>emails(i.Email).length).length:(lot>0?Math.ceil(addr/lot):1);
+  const rel=type==='relance',list=eligible(type),addr=new Set(list.flatMap(i=>sendEmails(i))).size,miss=missingSettings(),T=stats().T;
+  const indiv=P().modeEnvoi==='indiv',lot=+P().tailleLot||0,nbMsg=indiv?list.filter(i=>sendEmails(i).length).length:(lot>0?Math.ceil(addr/lot):1);
   m.innerHTML=headS(rel?4:2,rel?'Relancer':'Envoyer l’invitation',(nbMsg>1?'Les destinataires sont répartis en <b>'+nbMsg+' messages</b> de '+lot+' personne(s) au plus (réglage « Nombre de destinataires par message »). Les adresses restent cachées.':(rel?'Un seul message de rappel part vers ceux qui n’ont pas encore répondu. Les adresses restent cachées.':'Un seul message part pour tout le monde. Les adresses des invités restent cachées les unes des autres.')))+
   (nbMsg>1&&!indiv?'<div class="warn"><b>'+nbMsg+' messages seront préparés</b> ('+lot+' destinataire(s) par message).'+(nbMsg>10?' C’est beaucoup : si ce n’est pas voulu, mettez <b>0</b> dans Réglages pour un seul message.':'')+' <button class="b sm" data-step="cfg">Modifier dans Réglages</button></div>':'')+
   (miss.length?'<div class="warn"><b>Avant l’envoi</b>, il faut renseigner dans Réglages : '+miss.join(', ')+'. <button class="b sm" data-step="cfg">Ouvrir les Réglages</button></div>':'')+
@@ -1386,7 +1461,7 @@ function openDups(){
    '<div class="row"><button class="b" data-act="close">Fermer</button></div>');
 }
 /* Validation d'une réponse par l'administrateur */
-function saveValState(){const v=UI.val;if(!v)return;const c=$('#vcat'),p=$('#vpres');if(c)v.cat=c.value;if(p)v.pres=p.value;}
+function saveValState(){const v=UI.val;if(!v)return;const c=$('#vcat'),p=$('#vpres');if(c)v.cat=c.value;if(p)v.pres=p.value;const mm=document.querySelector('#modal input[name=vmail]:checked');if(mm)v.mail=mm.value;const lb=$('#vlab');if(lb)v.lab=lb.value;const fn=$('#vfn');if(fn)v.fn=fn.checked;}
 function openValidate(rid){const r=S.rep.find(x=>x.id===rid);if(!r)return;const c=checkResponse(r);UI.val={rid,cand:c.inv?c.inv.id:0,cat:undefined,pres:''};renderValidate();}
 function renderValidate(){
   const v=UI.val,r=S.rep.find(x=>x.id===v.rid);if(!r){closeModal();return;}
@@ -1403,7 +1478,7 @@ function renderValidate(){
      '<p>Texte reçu : « '+esc(r.Presence)+' » — non reconnu. Indiquez : <select id="vpres"><option value="">— choisir —</option><option'+(v.pres==='Présent'?' selected':'')+'>Présent</option><option'+(v.pres==='Excusé'?' selected':'')+'>Excusé</option></select></p>')+
    '<h3>À qui rattacher cette réponse ?</h3><div class="row"><div style="flex:1;min-width:240px">'+(cand?'✔ <b>'+esc(dispName(cand))+'</b> ('+esc(cand.Categorie)+')':'<b>Nouvelle personne</b> (elle sera ajoutée à la liste)')+'</div><input id="vsearch" type="search" placeholder=" Choisir une autre personne de la liste…" style="min-width:260px">'+(cand?'<button class="b sec sm" data-vnew="1">C’est une nouvelle personne</button>':'')+'</div><div id="vres"></div>'+
    (dupWarn?'<div class="warn"> Une personne portant ce nom existe déjà dans la liste. Évitez de créer un doublon : cherchez-la ci-dessus.</div>':'')+
-   '<h3>Catégorie à enregistrer</h3><div class="row"><select id="vcat"><option value="">— à choisir —</option>'+S.cat.map(x=>'<option'+(defCat===x.Nom?' selected':'')+' value="'+esc(x.Nom)+'">'+esc(x.Nom)+'</option>').join('')+'</select><span class="small muted">'+(declared?'La personne a choisi : « '+esc(declared)+' ».':'')+'</span></div>'+
+   addToFicheBlock(v,r,cand)+'<h3>Catégorie à enregistrer</h3><div class="row"><select id="vcat"><option value="">— à choisir —</option>'+S.cat.map(x=>'<option'+(defCat===x.Nom?' selected':'')+' value="'+esc(x.Nom)+'">'+esc(x.Nom)+'</option>').join('')+'</select><span class="small muted">'+(declared?'La personne a choisi : « '+esc(declared)+' ».':'')+'</span></div>'+
    '<div class="row" style="margin-top:16px"><button class="b vert" data-act="v-accept" style="font-size:16px">✔ Accepter'+(cand?' et rattacher à '+esc(fullName(cand)):' et ajouter à la liste')+'</button><button class="b red" data-act="v-reject">✖ Rejeter cette réponse</button><button class="b sec" data-act="close">Annuler</button></div>');
 }
 async function acceptValidate(){
@@ -1414,7 +1489,7 @@ async function acceptValidate(){
     const lbl=v.pres==='Présent'?PRES_OUI:PRES_NON;await act([['UpdateRecord',repTable(),r.id,{Presence:lbl}]]);r.Presence=lbl;
   }
   const cat=v.cat||'';
-  if(cand){await act(applyActions(r,cand,cat?{Categorie:cat}:{}));}
+  if(cand){await act(applyActions(r,cand,cat?{Categorie:cat}:{},{mail:v.mail||'keep',lab:v.lab||'Pro',fn:!!v.fn}));}
   else{
     if(!cat){toast('Choisissez la catégorie de cette nouvelle personne.',true);return;}
     const f=Object.assign({Categorie:cat,Prenom:s_(r.Prenom),Nom:s_(r.Nom),Fonction1:s_(r.Fonction),Email:emailKey(r)||s_(r.Email).trim(),Remarques:'Inscrit via le formulaire'},respFields(r));
@@ -1664,10 +1739,10 @@ async function applyMaj(){
   const nf={Categorie:M.cat,Civilite:s_(f.Civilite).trim(),Prenom:s_(f.Prenom).trim(),Nom:s_(f.Nom).trim(),Fonction1:s_(f.Fonction1).trim(),Fonction2:s_(f.Fonction2).trim(),Email:s_(f.Email).trim().toLowerCase(),Telephone:s_(f.Telephone).trim(),
     Historique:stamp()+' – ajouté depuis un mail'+(old?' : successeur probable de '+fullName(old):'')+src};
   if(old){nf.Rang=old.Rang||0;nf.Adresse1=old.Adresse1;nf.Adresse2=old.Adresse2;nf.CP=old.CP;nf.Ville=old.Ville;}
-  const acts=[['AddRecord','Invites',null,nf]];
+  const acts=[];
   if(old)acts.push(['UpdateRecord','Invites',old.id,{ARevoir:true,NoteVerif:'Remplacé(e) peut-être par '+[nf.Prenom,nf.Nom].filter(Boolean).join(' ')+' (mail du '+stamp()+')',Historique:addHist(old.Historique,stamp()+' – signalé comme possiblement remplacé par '+[nf.Prenom,nf.Nom].filter(Boolean).join(' ')+src)}]);
-  const rv=await act(acts);const newId=rv&&rv.retValues&&rv.retValues[0];
-  await loadAll();await ensureCategories();
+  const newId=await ensurePerson(nf,'Mise à jour depuis un mail');if(acts.length)await act(acts);
+  await reloadAll();
   UI.maj={text:'',src:'',f:null,res:null,choice:'',target:0,fields:{},cat:'',done:{msg:'Nouvelle fiche créée'+(old?' ; '+dispName(old)+' est marqué(e) « à vérifier ».':'.'),id:newId}};render();
 }
 function rMaj(m){
@@ -1834,7 +1909,7 @@ const cYear=()=>UI.cyear||seasonYear();
 function cardNet(){const L=myNets();let r=S.nets.find(x=>x.id===UI.cnet);if(!r||(!UI.pothers&&s_(r.Proprietaire)!==profNow().nom))r=L[0]||null;UI.cnet=r?r.id:0;UI.cardProf=r?(profils().find(x=>x.nom===r.Proprietaire)||profNow()):profNow();return r;}
 function cardMembers(r){if(!r)return [];const pm=new Map(S.pers.map(p=>[p.id,p]));return S.app.filter(a=>a.Reseau===r.id&&pm.has(a.Personne)).map(a=>({a,p:pm.get(a.Personne)})).sort((x,y)=>s_(x.p.Nom).localeCompare(s_(y.p.Nom),'fr')||s_(x.p.Prenom).localeCompare(s_(y.p.Prenom),'fr'));}
 const sentOf=(r,pid)=>S.cenv.find(e=>e.Reseau===r.id&&e.Personne===pid&&e.Type===UI.ctype&&+e.Annee===cYear());
-function cardTargets(r){return cardMembers(r).filter(x=>emails(x.p.Email).length&&(UI.carAll||!sentOf(r,x.p.id)));}
+function cardTargets(r){return cardMembers(r).filter(x=>sendEmails(x.p).length&&(UI.carAll||!sentOf(r,x.p.id)));}
 const cardStd=r=>s_(UI.ctype==='rem'?r.StdRem:r.StdInit).trim()||(UI.ctype==='rem'?UI.cardProf.rem:UI.cardProf.init);
 const cardPhrase=(x,r)=>s_(x.a.Phrase).trim()||cardStd(r);
 const cardFormule=x=>s_(x.a.Formule).trim()||formuleAuto(x.p);
@@ -1848,11 +1923,11 @@ async function generateCards(confirmed){
   if(!bcc&&list.length>1&&!confirmed){
     modal('<h2>Confirmer la préparation de '+list.length+' messages</h2><div class="warn">Un message <b>personnalisé</b> sera préparé pour chacun des <b>'+list.length+'</b> destinataires. Ils seront regroupés dans <b>un seul fichier ZIP</b> à décompresser, puis à ouvrir ou glisser dans Thunderbird.</div><p>Pour un <b>message unique en copie cachée</b> (sans formule personnalisée), annulez et changez le mode d’envoi.</p><div class="row"><button class="b sec" data-act="close">Annuler</button><button class="b'+(list.length>50?' red':'')+'" data-cd="gen-ok">Oui, préparer '+list.length+' messages</button></div>');return;}
   if(bcc){
-    const addrs=[...new Set(list.flatMap(x=>emails(x.p.Email)))];
+    const addrs=[...new Set(list.flatMap(x=>sendEmails(x.p)))];
     download(new Blob([buildCardEml('Mesdames, Messieurs,',null,addrs,att,cardStd(r))],{type:'message/rfc822'}),'Carte_voeux_'+todayIso()+'.eml');
     UI.pendingCard={ids:list.map(x=>x.p.id),net:r.id,type:UI.ctype,year:cYear(),n:addrs.length,files:1,mode:'bcc',lab};
   }else{
-    const files=list.map((x,k)=>{const nm=norm(x.p.Nom||x.p.Email).slice(0,24)||'dest';return {name:'Carte_voeux_'+String(k+1).padStart(3,'0')+'_'+nm+'.eml',data:buildCardEml(cardFormule(x),emails(x.p.Email)[0],null,att,cardPhrase(x,r))};});
+    const files=list.map((x,k)=>{const nm=norm(x.p.Nom||x.p.Email).slice(0,24)||'dest';return {name:'Carte_voeux_'+String(k+1).padStart(3,'0')+'_'+nm+'.eml',data:buildCardEml(cardFormule(x),sendEmails(x.p)[0],null,att,cardPhrase(x,r))};});
     download(makeZip(files),'Cartes_voeux_'+todayIso()+'.zip');
     UI.pendingCard={ids:list.map(x=>x.p.id),net:r.id,type:UI.ctype,year:cYear(),n:list.length,files:list.length,mode:'indiv',lab};
   }
@@ -2027,9 +2102,9 @@ async function doMigration(){
 
 /* ===================== Personnalités : la base unique (v2) ===================== */
 UI.pnet=0;UI.pbase=false;UI.pcat='';UI.pq='';UI.pchk=new Set();UI.pcur=0;UI.pothers=false;UI.pnews=false;
-const PFIELDS=[['Civilite','Civilité','civs'],['Prenom','Prénom'],['Nom','Nom'],['Fonction1','Fonction'],['Fonction2','Fonction (suite)'],['Fonction3','Fonction (3)'],['Categorie','Catégorie','cats'],['Email','E-mail (plusieurs : séparés par ;)'],['Telephone','Téléphone'],['Adresse1','Adresse'],['Adresse2','Adresse (suite)'],['CP','Code postal'],['Ville','Ville'],['NotesProtocole','Notes de protocole']];
+const PFIELDS=[['Civilite','Civilité','civs'],['Prenom','Prénom'],['Nom','Nom'],['Fonction1','Fonction'],['Fonction2','Fonction (suite)'],['Fonction3','Fonction (3)'],['Categorie','Catégorie','cats'],['Email','E-mail (plusieurs : séparés par ;)'],['EmailsPro','Dont adresses professionnelles (copiez-les ici)'],['Telephone','Téléphone'],['Adresse1','Adresse'],['Adresse2','Adresse (suite)'],['CP','Code postal'],['Ville','Ville'],['NotesProtocole','Notes de protocole']];
 function myNets(){const n=profNow().nom;return S.nets.filter(r=>UI.pothers||s_(r.Proprietaire)===n).sort((a,b)=>s_(a.Nom).localeCompare(s_(b.Nom),'fr'));}
-function netIds(rid){return new Set(S.app.filter(a=>a.Reseau===rid).map(a=>a.Personne));}
+function netIds(rid){const r=S.nets.find(x=>x.id===rid);const set=new Set(S.app.filter(a=>a.Reseau===rid).map(a=>a.Personne));if(r){const cats=new Set(jl(r.Categories));if(cats.size)S.pers.forEach(p=>{if(cats.has(s_(p.Categorie)))set.add(p.id);});jl(r.Exclus).forEach(id=>set.delete(id));}return set;}
 function netNews(r){if(!r||!(+r.VuJusqua>0))return [];const ids=netIds(r.id);return S.pers.filter(p=>p.id>+r.VuJusqua&&!ids.has(p.id));}
 function partsMap(){const m=new Map();S.invAll.forEach(r=>{if(r.Personne){const L=m.get(r.Personne)||[];L.push(campOf(r));m.set(r.Personne,L);}});return m;}
 function persCats(){const m=new Map();S.pers.forEach(p=>{const c=s_(p.Categorie);m.set(c,(m.get(c)||0)+1);});const out=[];S.cat.forEach(c=>{if(m.has(c.Nom)){out.push({n:c.Nom,k:m.get(c.Nom)});m.delete(c.Nom);}});[...m.keys()].sort().forEach(k=>out.push({n:k,k:m.get(k)}));return out;}
@@ -2050,7 +2125,7 @@ function rPers(m){
    '<div class="ti small" style="color:#5a5f6e"><label><input type="checkbox" data-p="others"'+(UI.pothers?' checked':'')+'> voir aussi les réseaux des autres</label></div>'+
    '<div class="th">LA BASE</div><div class="ti'+(!UI.pnet?' on':'')+'" data-p="net" data-id="0">Toute la base<span>'+S.pers.length+'</span></div>'+
    '<div class="th">FILTRER PAR CATÉGORIE</div><div class="ti'+(!UI.pcat?' on':'')+'" data-p="cat" data-c="">Toutes</div>'+persCats().map(c=>'<div class="ti'+(UI.pcat===c.n?' on':'')+'" data-p="cat" data-c="'+esc(c.n)+'">'+esc(c.n||'(sans catégorie)')+'<span>'+c.k+'</span></div>').join('')+'</div>'+
-   '<div class="mid"><div id="pnews"></div><div class="row" style="padding:8px"><input id="pq" type="search" placeholder="Rechercher un nom, une fonction…" value="'+esc(UI.pq)+'" style="flex:1;min-width:180px"><span class="muted small" id="pcnt"></span></div><div id="ptab" class="scroll"></div></div>'+
+   '<div class="mid"><div id="pnews"></div>'+persBar()+'<div class="row" style="padding:8px"><input id="pq" type="search" placeholder="Rechercher un nom, une fonction…" value="'+esc(UI.pq)+'" style="flex:1;min-width:180px"><span class="muted small" id="pcnt"></span></div><div id="ptab" class="scroll"></div></div>'+
    '<div class="det" id="pdet"></div></div><datalist id="civs">'+[...new Set(S.pers.map(p=>s_(p.Civilite)).filter(Boolean))].sort().map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist><datalist id="cats">'+persCats().map(c=>'<option value="'+esc(c.n)+'">').join('')+'</datalist>';
   persTable();persDet();persNews();
 }
@@ -2182,6 +2257,391 @@ document.addEventListener('click',async ev=>{
   }catch(e){toast('Erreur : '+(e.message||e),true);}
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='pq'){UI.pq=ev.target.value;persTable();}});
+
+/* ======================= PROTOCOLE 04 – v3 : coque, accueil, Base, Campagnes ======================= */
+const APPNAME='Protocole 04';
+const jl=v=>{try{const a=JSON.parse(v||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}};
+const I3={
+ home:'<path d="M3 11l9-7 9 7v9H3z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>'};
+const ic3=(n,sz)=>'<svg class="ic3" width="'+(sz||18)+'" height="'+(sz||18)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+I3[n]+'</svg>';
+const BASE_STEPS=['pers','bcat','bnet','bcomp','bxls','maj','bdbl'];
+const CAMP_STEPS=['liste','formulaire','inviter','relancer','reponses','imprimer','jourj','cfg','cartes','camps'];
+const spaceOf=st=>st==='home'?'home':st==='gen'?'gen':BASE_STEPS.includes(st)?'base':'camp';
+const CSTEPS=[['liste','1 Invités'],['formulaire','2 Formulaire'],['envoi','3 Envoi'],['reponses','4 Réponses'],['imprimer','5 Documents'],['jourj','6 Jour J'],['cfg','⚙ Réglages']];
+const cstepOf=s=>({liste:'liste',formulaire:'formulaire',inviter:'envoi',relancer:'envoi',reponses:'reponses',imprimer:'imprimer',jourj:'jourj',cfg:'cfg'})[s]||'';
+function hasForm(c){return (c||curCamp()).Type!=='Cartes'&&(c||curCamp()).Type!=='Information';}
+function campStats(c){const ps=S.invAll.filter(r=>campOf(r)===c.id);const rep=ps.filter(r=>r.Reponse).length;return {n:ps.length,rep,pres:ps.filter(r=>r.Reponse==='Présent').length,exc:ps.filter(r=>r.Reponse==='Excusé').length};}
+function campLinks(c){return {nets:jl(c.ReseauxIds).map(id=>S.nets.find(n=>n.id===id)).filter(Boolean),cats:jl(c.CatsLiees)};}
+
+function sideBase(){
+  const n=(k,l,c)=>'<a class="'+(UI.step===k||(k==='bnet'&&UI.step==='bcomp')?'on':'')+'" data-step="'+k+'">'+l+(c!==undefined&&c!==''?'<span class="n'+(c&&k==='maj'?' warn':'')+'">'+c+'</span>':'')+'</a>';
+  const arev=new Set(S.invAll.filter(i=>i.ARevoir).map(i=>i.Personne)).size;
+  return '<h6>GESTION DE LA BASE</h6>'+n('pers','Personnes',S.pers.length)+n('bcat','Catégories',S.cat.length)+n('bnet','Réseaux',S.nets.length)+
+   '<h6>OUTILS</h6>'+n('bxls','Importer / Exporter Excel')+n('maj','Mises à jour',arev||'')+n('bdbl','Doublons',baseDupGroups().length||'');
+}
+function sideCamp(){
+  const L=netCamps();let h='<h6>GESTION DES CAMPAGNES</h6><div class="camps">';
+  L.forEach(c=>{const cur=c.id===curId()&&UI.step!=='cartes'&&UI.step!=='camps';h+='<a class="'+(cur?'on':'')+'" data-v3="opencamp" data-id="'+c.id+'">'+esc(c.Nom)+'<span class="b3 '+(c.Statut==='Archivée'?'n':c.Type==='Information'?'n':'g')+'">'+(c.Statut==='Archivée'?'archivée':'en cours')+'</span></a>';});
+  h+='<a class="'+(UI.step==='cartes'?'on':'')+'" data-step="cartes">Cartes de vœux<span class="b3 n">sans formulaire</span></a></div>';
+  h+='<a class="neu" data-ca="new">＋ Nouvelle campagne</a><a class="sm'+(UI.step==='camps'?' on':'')+'" data-step="camps">Toutes les campagnes…</a>';
+  return h;
+}
+function campHead(){
+  if(UI.step==='cartes'||UI.step==='camps')return '';
+  const c=curCamp(),reg=c.Defaut?P():Object.assign({},DEF,campReg(c)),cs=cstepOf(UI.step);
+  const pend=pendingReps().length;
+  const steps=CSTEPS.filter(([k])=>k!=='formulaire'||hasForm(c)).map(([k,l])=>'<div class="'+(cs===k?'on':'')+(k==='cfg'?' gear':'')+'" data-step="'+(k==='envoi'?'inviter':k)+'">'+l+(k==='reponses'&&pend?' <b class="dot">'+pend+'</b>':'')+'</div>').join('');
+  return '<div class="crumb">Gestion des campagnes › '+esc(c.Nom)+'</div><h1 class="ph">'+esc(c.Nom)+'</h1><p class="lead">'+[reg.dateCeremonie,reg.lieu].filter(Boolean).map(esc).join(' · ')+'</p><div class="steps">'+steps+'</div>'+(UI.step==='liste'?whoPanel(c):'');
+}
+function render(){
+  if(!UI.step)UI.step='home';
+  S.inv=UI.step==='maj'?uniqAll():S.invAll.filter(r=>campOf(r)===curId());
+  const sp=spaceOf(UI.step),pf=profNow().nom;
+  let side='';if(sp==='base')side=sideBase();else if(sp==='camp')side=sideCamp();
+  $('#win').innerHTML=
+   '<div class="hd"><div class="logo"><i>P</i><div><b>'+APPNAME+'</b><span>Invitations, vœux et cérémonies</span></div></div>'+
+   '<div class="sp"><div class="'+(sp==='home'?'on home':'')+'" data-step="home">'+ic3('home',19)+'Accueil</div><div class="'+(sp==='base'?'on base':'')+'" data-step="pers">'+ic3('user',19)+'Gestion de la base</div><div class="'+(sp==='camp'?'on camp':'')+'" data-step="'+(UI.lastCamp||'reponses')+'">'+ic3('mail',19)+'Gestion des campagnes'+(pendingReps().length?' <b class="dot">'+pendingReps().length+'</b>':'')+'</div></div>'+
+   '<div class="right"><span class="pl" data-ca="prof-ask" title="Changer de profil">Pour : '+esc(pf)+' ▾</span><span class="pl'+(sp==='gen'?' on':'')+'" data-step="gen">'+ic3('gear',15)+' Général</span></div></div>'+
+   '<div class="lay'+(side?' withside '+(sp==='base'?'base-c':'camp-c'):'')+'">'+(side?'<div class="sidenav">'+side+'</div>':'')+'<div class="mainc" id="mainc">'+(sp==='camp'?'<div id="chead">'+campHead()+'</div>':'')+'<div class="wbody" id="wbody"></div></div></div>'+
+   '<div class="statusbar"><span>'+S.pers.length+' personnes dans la base</span><span>'+S.nets.length+' réseaux</span><span>'+S.camps.filter(c=>c.Statut!=='Archivée').length+' campagnes</span><span style="margin-left:auto">'+APPNAME+' · v3 · ✔ '+esc(UI.syncInfo)+' · <a href="#" data-act="refresh">Actualiser</a></span></div>';
+  if(sp==='camp'&&UI.step!=='cartes'&&UI.step!=='camps')UI.lastCamp=UI.step==='relancer'?'inviter':UI.step;
+  const m=$('#wbody');
+  if(sp==='camp'&&!netCamps().length&&!UI.allCamps&&!['camps','cartes'].includes(UI.step)){m.innerHTML='<h1 class="wh">Aucune campagne pour « '+esc(pf)+' »</h1><p class="lead">Créez une campagne (invitation à un événement, vœux…) pour commencer.</p><div class="row"><button class="b" data-ca="new">Nouvelle campagne…</button></div>';return;}
+  const R={home:rHome,gen:rGen,pers:rPers,bcat:rBCat,bnet:rBNet,bcomp:rBComp,bxls:rBXls,maj:rMaj,bdbl:rBDbl,liste:rListe,formulaire:rForm,inviter:rEnvoi,relancer:rEnvoi,reponses:rReponses,imprimer:rImprimer,jourj:rJourJ,cfg:rCfg3,cartes:rCartes,camps:rCamps};
+  (R[UI.step]||rHome)(m);
+}
+function ribbon(){return '';}
+function ribbonCartes(){return '';}
+function ribbonPers(){return '';}
+
+/* ---------- Accueil ---------- */
+function rHome(m){
+  const L=netCamps().filter(c=>c.Statut!=='Archivée'),arev=new Set(S.invAll.filter(i=>i.ARevoir).map(i=>i.Personne)).size,pend=pendingReps().length;
+  const card=c=>{const st=campStats(c),pct=st.n?Math.round(100*st.rep/st.n):0;
+    return '<div class="card3 top3"><h3>'+esc(c.Nom)+'</h3><div class="sub3">'+esc((c.Defaut?P():Object.assign({},DEF,campReg(c))).dateCeremonie||'')+'</div>'+
+     '<div class="big3"><b>'+st.rep+'</b> réponses sur '+st.n+'</div><div class="bar"><i style="width:'+pct+'%"></i></div>'+
+     '<span class="b3 g">'+st.pres+' présents</span> <span class="b3 n">'+st.exc+' excusés</span> <span class="b3 o">'+(st.n-st.rep)+' sans réponse</span><div style="margin-top:12px"><button class="b sm" data-v3="opencamp" data-id="'+c.id+'">Ouvrir ›</button></div></div>';};
+  const cartes=S.cenv.filter(e=>+e.Annee===cYear()&&e.Type==='init').length;
+  m.innerHTML='<h1 class="ph">Bonjour</h1><p class="lead">'+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+L.length+' campagne(s) en cours'+(pend?' · '+pend+' réponse(s) à valider':'')+(arev?' · '+arev+' fiche(s) à vérifier':'')+'</p>'+
+   '<div class="sec3">CAMPAGNES EN COURS</div><div class="cards3">'+L.map(card).join('')+
+   '<div class="card3 top3"><h3>Cartes de vœux '+cYear()+'</h3><div class="sub3">sans formulaire</div><div class="big3"><b>'+cartes+'</b> carte(s) envoyée(s)</div><div style="margin-top:12px"><button class="b sm" data-step="cartes">Ouvrir ›</button></div></div></div>'+
+   '<div class="row" style="margin-top:14px"><button class="b vert" data-ca="new">＋ Nouvelle campagne</button></div>'+
+   '<div class="sec3">GESTION DE LA BASE</div><div class="kpis"><div class="kpi3"><b>'+S.pers.length+'</b><span>personnes</span></div><div class="kpi3"><b>'+S.cat.length+'</b><span>catégories</span></div><div class="kpi3"><b>'+S.nets.length+'</b><span>réseaux</span></div><div class="kpi3'+(arev?' wr':'')+'"><b>'+arev+'</b><span>fiche(s) à vérifier</span></div></div>'+
+   '<div class="row" style="margin-top:14px"><button class="b sec" data-step="pers">Ouvrir la base</button><button class="b sec" data-step="maj">Mises à jour</button><button class="b sec" data-step="bxls">Importer / Exporter</button></div>';
+}
+
+/* ---------- Général ---------- */
+function rGen(m){
+  const L=profils();
+  m.innerHTML='<div class="crumb">Général</div><h1 class="ph">Réglages généraux</h1><p class="lead">Valables pour toutes les campagnes.</p>'+
+   '<div class="cards3"><div class="card3 top3"><h3>Profils</h3><p class="small muted">Préfète, Secrétaire général, Directrice de cabinet : signature, expéditeur, formules des cartes.</p>'+
+   L.map(x=>'<div class="small" style="padding:3px 0"><b>'+esc(x.nom)+'</b> — '+esc(x.signature||'')+(x.from?' · '+esc(x.from):'')+'</div>').join('')+
+   '<div class="row"><button class="b sm" data-ca="prof-ask">Changer de profil…</button></div></div>'+
+   '<div class="card3 top3"><h3>Charte et visuels</h3><p class="small muted">Logo, couleur, pied de page, images des mails : réglés dans « Réglages » de chaque campagne (rubrique Graphisme).</p><button class="b sm sec" data-step="cfg">Ouvrir les réglages de la campagne en cours</button></div>'+
+   '<div class="card3 top3"><h3>Données</h3><p class="small muted">Sauvegarde et export : <b>Gestion de la base › Importer / Exporter Excel</b>.</p><button class="b sm sec" data-step="bxls">Ouvrir</button></div></div>';
+}
+
+/* ======================= v3 : Gestion de la base ======================= */
+const sendEmails=i=>{const all=emails(i.Email);if(!all.length)return [];const m=P().adrMode||'principale';if(m==='toutes')return all;
+  if(m==='pro'){const pro=emails(i.EmailsPro).filter(e=>all.includes(e));if(pro.length)return [pro[0]];}return [all[0]];};
+async function reloadAll(){await loadAll();await ensureCategories();const ch=await syncCampaigns();if(ch)await loadAll();}
+async function persReload(){await reloadAll();}
+function netUsedBy(rid){const r=S.nets.find(x=>x.id===rid);return S.camps.filter(c=>c.Statut!=='Archivée'&&(jl(c.ReseauxIds).includes(rid)));}
+function catUsedBy(name){return S.nets.filter(n=>jl(n.Categories).includes(name));}
+async function renameCatRefs(oldN,newN){
+  const acts=[];
+  S.nets.forEach(n=>{const L=jl(n.Categories);if(L.includes(oldN)){const nl=[...new Set(L.map(x=>x===oldN?newN:x))];acts.push(['UpdateRecord','Reseaux',n.id,{Categories:JSON.stringify(nl)}]);}});
+  S.camps.forEach(c=>{const L=jl(c.CatsLiees);if(L.includes(oldN)){const nl=[...new Set(L.map(x=>x===oldN?newN:x))];acts.push(['UpdateRecord','Campagnes',c.id,{CatsLiees:JSON.stringify(nl)}]);}});
+  if(acts.length)await grist.docApi.applyUserActions(acts);
+}
+async function movePersonsCat(oldN,newN){
+  const ids=S.pers.filter(p=>s_(p.Categorie)===oldN).map(p=>p.id);
+  if(ids.length)await grist.docApi.applyUserActions([['BulkUpdateRecord','Personnes',ids,{Categorie:ids.map(()=>newN)}]]);
+  return ids.length;
+}
+
+/* ---------- Catégories ---------- */
+function catCount(name){return S.pers.filter(p=>s_(p.Categorie)===name).length;}
+function rBCat(m){
+  UI.cchk=UI.cchk||new Set();
+  const q=norm(UI.cq||'');
+  const L=S.cat.filter(c=>!q||norm(c.Nom).includes(q));
+  m.innerHTML='<div class="crumb">Gestion de la base › Catégories</div><h1 class="ph">Catégories</h1><p class="lead">Chaque personne a une catégorie principale. Créez, renommez, fusionnez : les personnes et les réseaux suivent.</p>'+
+   '<div class="tb3"><input id="cq" type="search" placeholder="Filtrer les catégories" value="'+esc(UI.cq||'')+'"><span class="sep"></span><button class="b sec" data-v3="catmerge">Fusionner la sélection</button><button class="b" data-v3="catnew">＋ Nouvelle catégorie</button></div>'+
+   '<table class="t"><thead><tr><th style="width:26px"></th><th style="width:54px">Ordre</th><th>Catégorie</th><th class="num">Personnes</th><th>Utilisée dans les réseaux</th><th title="Proposée dans la liste déroulante du formulaire public">Formulaire</th><th></th></tr></thead><tbody>'+
+   L.map((c,k)=>{const n=catCount(c.Nom),used=catUsedBy(c.Nom);return '<tr><td><input type="checkbox" data-v3="cchk" data-id="'+c.id+'"'+(UI.cchk.has(c.id)?' checked':'')+'></td><td class="nowrap"><button class="b sm sec" data-catup="'+c.id+'">↑</button> <button class="b sm sec" data-catdn="'+c.id+'">↓</button></td><td><b>'+esc(c.Nom)+'</b></td><td class="num">'+n+'</td><td>'+(used.map(x=>'<span class="b3 bl">'+esc(x.Nom)+'</span>').join(' ')||'<span class="muted small">—</span>')+'</td><td><input type="checkbox" data-v3="catpub" data-id="'+c.id+'"'+(c.PubForm?' checked':'')+'></td><td class="nowrap"><button class="b sm sec" data-v3="catren" data-id="'+c.id+'">Renommer</button> <button class="b sm sec" data-v3="catsee" data-id="'+c.id+'">Voir</button> '+(n===0&&!used.length?'<button class="b sm sec red3" data-v3="catdel" data-id="'+c.id+'">Supprimer</button>':'')+'</td></tr>';}).join('')+'</tbody></table>'+
+   '<p class="small muted" style="margin-top:10px">Une catégorie ne peut être supprimée que si elle est vide et inutilisée. L’ordre ci-dessus est celui des listes imprimées pour la Préfète. Pour déplacer des personnes d’une catégorie à une autre : Personnes › cocher › « Changer la catégorie ».</p>';
+}
+function openCatName(title,val,act,id){modal('<h2>'+title+'</h2><div class="field"><label>Nom de la catégorie</label><input id="cnn" value="'+esc(val||'')+'"></div><div class="row"><button class="b" data-v3="'+act+'" data-id="'+(id||0)+'">Valider</button><button class="b sec" data-act="close">Annuler</button></div>');}
+async function afterCatChange(msg){await reloadAll();try{await syncFormChoices();}catch(e){}closeModal();render();if(msg)toast(msg);}
+
+/* ---------- Réseaux ---------- */
+function netDesc(r){const c=jl(r.Categories),man=S.app.filter(a=>a.Reseau===r.id).length;return c.map(x=>'<span class="b3 cat">'+esc(x)+'</span>').join(' ')+(man?' <span class="muted small">+ '+man+' personne(s)</span>':'')+(!c.length&&!man?'<span class="muted small">vide</span>':'');}
+function rBNet(m){
+  const L=myNets();
+  m.innerHTML='<div class="crumb">Gestion de la base › Réseaux</div><h1 class="ph">Réseaux</h1><p class="lead">Un réseau = des catégories entières + des personnes ajoutées à la main. Les campagnes qui l’utilisent se mettent à jour automatiquement.</p>'+
+   '<div class="tb3"><label class="small"><input type="checkbox" data-p="others"'+(UI.pothers?' checked':'')+'> voir aussi les réseaux des autres profils</label><span class="sep"></span><button class="b" data-v3="netnew2">＋ Nouveau réseau</button></div>'+
+   '<table class="t"><thead><tr><th>Réseau</th><th>Composition</th><th class="num">Personnes</th><th>Utilisé dans</th><th></th></tr></thead><tbody>'+
+   (L.map(r=>{const used=netUsedBy(r.id);return '<tr><td><a class="lnk" data-v3="netopen" data-id="'+r.id+'"><b>'+esc(r.Nom)+' ›</b></a>'+(UI.pothers?'<br><span class="muted small">'+esc(r.Proprietaire)+'</span>':'')+'</td><td>'+netDesc(r)+'</td><td class="num">'+netIds(r.id).size+'</td><td>'+(used.map(c=>'<span class="b3 g">'+esc(c.Nom)+'</span>').join(' ')||'<span class="muted small">—</span>')+'</td><td class="nowrap"><button class="b sm sec" data-v3="netopen" data-id="'+r.id+'">Composer</button> <button class="b sm sec" data-v3="netdup2" data-id="'+r.id+'">Dupliquer</button></td></tr>';}).join('')||'<tr><td colspan="5" class="muted">Aucun réseau pour « '+esc(profNow().nom)+' » : créez-en un.</td></tr>')+'</tbody></table>';
+}
+function rBComp(m){
+  const r=S.nets.find(x=>x.id===UI.rid);if(!r){UI.step='bnet';return rBNet(m);}
+  const cats=new Set(jl(r.Categories)),excl=new Set(jl(r.Exclus)),ids=netIds(r.id),used=netUsedBy(r.id);
+  const manual=S.app.filter(a=>a.Reseau===r.id).map(a=>pById(a.Personne)).filter(Boolean);
+  const allCats=S.cat.map(c=>c.Nom);
+  const exl=[...excl].map(pById).filter(Boolean);
+  const list=UI.rlist?[...ids].map(pById).filter(Boolean).sort((a,b)=>s_(a.Nom).localeCompare(s_(b.Nom),'fr')):[];
+  m.innerHTML='<div class="crumb">Gestion de la base › Réseaux › '+esc(r.Nom)+'</div><h1 class="ph">'+esc(r.Nom)+'</h1><p class="lead">'+ids.size+' personne(s)'+(used.length?' · utilisé par '+used.length+' campagne(s) qui se mettent à jour automatiquement':'')+'</p>'+
+   '<div class="tb3"><button class="b sec" data-step="bnet">‹ Retour aux réseaux</button><button class="b sec" data-v3="netren2" data-id="'+r.id+'">Renommer</button><button class="b sec" data-v3="netdup2" data-id="'+r.id+'">Dupliquer pour l’an prochain</button><span class="sep"></span><button class="b sec red3" data-v3="netdel2" data-id="'+r.id+'">Supprimer le réseau</button></div>'+
+   '<div class="grid2"><div class="card3 top3"><h3>① Catégories entières <span class="muted small">(règle)</span></h3><p class="small muted">Toute personne classée dans ces catégories entre dans le réseau, même si elle arrive plus tard.</p><div class="chklist">'+
+   allCats.map(n=>'<label><input type="checkbox" data-v3="netcat" data-cat="'+esc(n)+'"'+(cats.has(n)?' checked':'')+'> '+(cats.has(n)?'<b>'+esc(n)+'</b>':esc(n))+' <span class="muted small">· '+catCount(n)+'</span></label>').join('')+'</div></div>'+
+   '<div class="card3 top3"><h3>② Personnes ajoutées à la main</h3><p class="small muted">En plus des catégories.</p>'+
+   (manual.length?'<div class="chklist" style="max-height:200px">'+manual.map(p=>'<div class="rowx"><span>'+esc(dispName(p))+' <span class="muted small">· '+esc(p.Categorie)+'</span></span><a class="lnk red3" data-v3="netrmman" data-id="'+p.id+'">retirer</a></div>').join('')+'</div>':'<p class="muted small">Aucune.</p>')+
+   '<div class="row"><button class="b sm" data-v3="netfill2" data-id="'+r.id+'">＋ Ajouter des personnes…</button></div></div></div>'+
+   '<div class="card3 top3" style="margin-top:14px"><h3>Résultat : '+ids.size+' personne(s)</h3><div class="row" style="margin:6px 0"><button class="b sm sec" data-v3="netlist">'+(UI.rlist?'Masquer la liste':'Voir la liste')+'</button></div>'+
+   (exl.length?'<p class="small">Exclues de ce réseau (restent dans la base) : '+exl.map(p=>esc(dispName(p))+' <a class="lnk" data-v3="netinc" data-id="'+p.id+'">réintégrer</a>').join(' · ')+'</p>':'')+
+   (UI.rlist?'<div class="chklist" style="max-height:300px">'+list.map(p=>'<div class="rowx"><span>'+esc(dispName(p))+' <span class="muted small">· '+esc(fonctions(p))+' · '+esc(p.Categorie)+'</span></span><a class="lnk red3" data-v3="netexcl" data-id="'+p.id+'">exclure</a></div>').join('')+'</div>':'')+'</div>'+
+   (used.length?'<div class="okbox3">Utilisé par : '+used.map(c=>'<b>'+esc(c.Nom)+'</b>').join(', ')+'. Toute modification ci-dessus se répercute automatiquement dans ces campagnes (les personnes déjà invitées ou ayant répondu restent, avec la mention « n’est plus dans le réseau »).</div>':'');
+}
+async function saveNetRule(r,f){await grist.docApi.applyUserActions([['UpdateRecord','Reseaux',r.id,f]]);Object.assign(r,f);await reloadAll();render();}
+
+/* ---------- Doublons de la base ---------- */
+function baseDupGroups(){const g=new Map();S.pers.forEach(p=>{const k=nameKey(p);if(k)(g.get(k)||g.set(k,[]).get(k)).push(p);});return [...g.values()].filter(x=>x.length>1);}
+function rBDbl(m){
+  const G=baseDupGroups(),pm=partsMap();
+  m.innerHTML='<div class="crumb">Gestion de la base › Doublons</div><h1 class="ph">Doublons</h1><p class="lead">Personnes de la base portant le même nom et le même prénom. Fusionnez-les en une seule fiche : campagnes, réseaux et historique des cartes suivent.</p>'+
+   (G.length?G.map(g=>'<div class="card3 top3" style="margin-bottom:10px"><table class="t"><thead><tr><th></th><th>Nom</th><th>Fonction</th><th>E-mail</th><th>Catégorie</th><th class="num">Campagnes</th></tr></thead><tbody>'+g.map((p,k)=>'<tr><td>'+(k?'':'<b title="fiche conservée">★</b>')+'</td><td><b>'+esc(dispName(p))+'</b></td><td class="small">'+esc(fonctions(p))+'</td><td class="small">'+esc(p.Email)+'</td><td class="small">'+esc(p.Categorie)+'</td><td class="num">'+((pm.get(p.id)||[]).length)+'</td></tr>').join('')+'</tbody></table><div class="row"><button class="b sm" data-v3="pmerge" data-keep="'+g[0].id+'" data-drop="'+g.slice(1).map(p=>p.id).join(',')+'">Fusionner dans la 1<sup>re</sup> fiche (★)</button></div></div>').join(''):'<div class="okbox3">Aucun doublon dans la base.</div>');
+}
+async function mergePersons(keep,drops){
+  const acts=[],K=pById(keep),f={};
+  const rowsK=new Set(S.invAll.filter(r=>r.Personne===keep).map(r=>campOf(r)));
+  S.invAll.filter(r=>drops.includes(r.Personne)).forEach(r=>{const c=campOf(r);if(rowsK.has(c))acts.push(['RemoveRecord','Invites',r.id]);else{acts.push(['UpdateRecord','Invites',r.id,{Personne:keep}]);rowsK.add(c);}});
+  const haveA=new Set(S.app.filter(a=>a.Personne===keep).map(a=>a.Reseau));
+  S.app.filter(a=>drops.includes(a.Personne)).forEach(a=>{if(haveA.has(a.Reseau))acts.push(['RemoveRecord','Appartenances',a.id]);else{acts.push(['UpdateRecord','Appartenances',a.id,{Personne:keep}]);haveA.add(a.Reseau);}});
+  const haveE=new Set(S.cenv.filter(e=>e.Personne===keep).map(e=>e.Reseau+'|'+e.Type+'|'+e.Annee));
+  S.cenv.filter(e=>drops.includes(e.Personne)).forEach(e=>{const k=e.Reseau+'|'+e.Type+'|'+e.Annee;if(haveE.has(k))acts.push(['RemoveRecord','EnvoisCartes',e.id]);else{acts.push(['UpdateRecord','EnvoisCartes',e.id,{Personne:keep}]);haveE.add(k);}});
+  let em=emails(K.Email);
+  drops.forEach(d=>{const D=pById(d);if(!D)return;['Civilite','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Telephone'].forEach(k=>{if(!s_(K[k]).trim()&&s_(D[k]).trim()&&!f[k])f[k]=D[k];});emails(D.Email).forEach(e=>{if(!em.includes(e))em.push(e);});});
+  if(em.length!==emails(K.Email).length)f.Email=em.join(' ; ');
+  if(Object.keys(f).length)acts.push(['UpdateRecord','Personnes',keep,f]);
+  drops.forEach(d=>acts.push(['RemoveRecord','Personnes',d]));
+  await grist.docApi.applyUserActions(acts);
+}
+
+/* ---------- Importer / Exporter Excel (base) ---------- */
+IMPORT_MAP.telephone='Telephone';IMPORT_MAP.tel='Telephone';IMPORT_MAP.telephone1='Telephone';
+function rBXls(m){
+  const X=UI.bx;
+  m.innerHTML='<div class="crumb">Gestion de la base › Importer / Exporter Excel</div><h1 class="ph">Importer / Exporter Excel</h1><p class="lead">Importer ajoute des personnes à la base (sans les inviter nulle part). Exporter donne toute la base dans un classeur Excel.</p>'+
+   '<div class="grid2"><div class="card3 top3"><h3>⬆ Importer un fichier Excel</h3><p class="small muted">Colonnes reconnues : Catégorie, Civilité, Prénom, NOM, Fonction 1-3, Adresse 1-2, CP, Ville, Email, Téléphone. Les personnes déjà connues (même nom et prénom) ne sont pas dupliquées : leurs champs vides sont complétés et les nouvelles adresses e-mail ajoutées.</p>'+
+   '<label class="b" style="display:inline-block;cursor:pointer">Choisir un fichier .xlsx<input type="file" id="fxls" accept=".xlsx" hidden></label>'+
+   (X?'<div class="okbox3" style="margin-top:10px"><b>'+X.name+'</b> : '+X.rows.length+' ligne(s) — <b>'+X.add+' nouvelle(s) personne(s)</b>, '+X.upd+' déjà connue(s) (à compléter), '+X.noCat+' sans catégorie.<div class="row"><button class="b vert" data-v3="xlsimport">Importer dans la base</button><button class="b sec" data-v3="xlscancel">Annuler</button></div></div>':'')+
+   '</div><div class="card3 top3"><h3>⬇ Exporter la base en Excel</h3><p class="small muted">Un classeur avec une ligne par personne (catégorie, identité, fonctions, adresse, e-mails, téléphone, réseaux). Le même fichier peut être ré-importé.</p>'+
+   '<div class="field"><label>Catégorie (facultatif)</label><select id="xcat"><option value="">Toutes les catégories</option>'+S.cat.map(c=>'<option>'+esc(c.Nom)+'</option>').join('')+'</select></div>'+
+   '<div class="row"><button class="b" data-v3="xlsexport">Exporter la base</button><button class="b sec" data-v3="xlsmodel">Télécharger un modèle vide</button></div></div></div>';
+}
+const XLS_COLS=[['Categorie','Catégorie',26],['Civilite','Civilité',10],['Prenom','Prénom',16],['Nom','NOM',20],['Fonction1','Fonction 1',36],['Fonction2','Fonction 2',26],['Fonction3','Fonction 3',20],['Adresse1','Adresse 1',28],['Adresse2','Adresse 2',22],['CP','CP',8],['Ville','Ville',18],['Email','Email',34],['Telephone','Téléphone',16]];
+async function xlsWrite(rows,name,withNets){
+  const EJ=await loadExcelJS();const wb=new EJ.Workbook();wb.creator=APPNAME;const ws=wb.addWorksheet('Liste complète');
+  const cols=XLS_COLS.concat(withNets?[['Reseaux','Réseaux',34]]:[]);
+  ws.columns=cols.map(([k,l,w])=>({header:l,key:k,width:w}));ws.getRow(1).font={bold:true};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE3E3FD'}};ws.views=[{state:'frozen',ySplit:1}];
+  rows.forEach(r=>ws.addRow(r));
+  const buf=await wb.xlsx.writeBuffer();download(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),name);
+}
+async function importBase(rows){
+  const idx=personIndex();S.pers.forEach(p=>idx.add(p,p));const toAdd=[],upd=[];
+  rows.forEach(r=>{const p=idx.find(r,x=>x);if(!p){toAdd.push(r);return;}
+    const f={};['Civilite','Prenom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Telephone'].forEach(k=>{if(r[k]&&!s_(p[k]).trim())f[k]=r[k];});
+    const ne=emails(r.Email).filter(e=>!emails(p.Email).includes(e));if(ne.length)f.Email=emails(p.Email).concat(ne).join(' ; ');
+    if(!s_(p.Categorie).trim()&&r.Categorie)f.Categorie=r.Categorie;
+    if(Object.keys(f).length)upd.push(['UpdateRecord','Personnes',p.id,f]);});
+  const n0=S.pers.length;
+  if(toAdd.length)await ensurePersons(toAdd,'Import Excel');
+  if(upd.length)await grist.docApi.applyUserActions(upd);
+  return {added:S.pers.length-n0,updated:upd.length};
+}
+function planBaseImport(rows){const idx=personIndex();S.pers.forEach(p=>idx.add(p,p));let add=0,upd=0,noCat=0;const seen=personIndex();
+  rows.forEach(r=>{if(!r.Categorie)noCat++;const p=idx.find(r,x=>x);if(p)upd++;else if(!seen.find(r,x=>x)){add++;seen.add(r,1);}});return {add,upd,noCat};}
+
+/* ---------- onglet Personnes : barre d'outils ---------- */
+function persBar(){
+  const n=UI.pchk?UI.pchk.size:0;
+  return '<div class="tb3" style="padding:8px 8px 0"><button class="b" data-p="new">＋ Nouvelle fiche</button><button class="b sec" data-v3="catset">Changer la catégorie'+(n?' ('+n+')':'')+'</button><button class="b sec" data-p="netadd">Ajouter à un réseau'+(n?' ('+n+')':'')+'</button><span class="sep"></span><button class="b sec" data-v3="xlspers">Exporter cette liste</button></div>';
+}
+function netNews(){return [];}
+
+/* ======================= v3 : Gestion des campagnes ======================= */
+CAMP_KEYS.add('adrMode');
+campNews=function(){return {rows:[],ids:[]};};
+const isManaged=r=>{const L=s_(r.Source).split(' | ').filter(Boolean);return L.length>0&&L.every(n=>S.nets.some(x=>x.Nom===n)||n.startsWith('Cat. '));};
+/* Synchronisation « vivante » : les invités d'une campagne suivent les réseaux et catégories qui lui sont liés. */
+async function syncCampaigns(){
+  let changed=0;UI.syncNews=UI.syncNews||{};
+  for(const c of S.camps){
+    if(c.Statut==='Archivée')continue;
+    let nids=jl(c.ReseauxIds),cats=jl(c.CatsLiees);
+    if(!s_(c.ReseauxIds).trim()&&!s_(c.CatsLiees).trim()){
+      const names=srcNames(c.id);const found=S.nets.filter(n=>names.has(n.Nom)).map(n=>n.id);
+      if(found.length){nids=found;await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',c.id,{ReseauxIds:JSON.stringify(found),CatsLiees:'[]'}]]);c.ReseauxIds=JSON.stringify(found);c.CatsLiees='[]';}
+    }
+    if(!nids.length&&!cats.length)continue;
+    const target=new Map(),push=(p,l)=>{(target.get(p)||target.set(p,[]).get(p)).push(l);};
+    nids.forEach(n=>{const r=S.nets.find(x=>x.id===n);if(r)netIds(n).forEach(p=>push(p,r.Nom));});
+    cats.forEach(cn=>S.pers.forEach(p=>{if(s_(p.Categorie)===cn)push(p.id,'Cat. '+cn);}));
+    const rows=S.invAll.filter(r=>campOf(r)===c.id),have=new Map();rows.forEach(r=>have.set(r.Personne,r));
+    const add=[],acts=[];
+    target.forEach((labels,p)=>{if(!have.has(p))add.push({Campagne:c.id,Personne:p,Source:labels.join(' | ')});});
+    rows.forEach(r=>{
+      if(!s_(r.Source).trim())return;
+      const labels=target.get(r.Personne);
+      if(labels){const src=labels.join(' | ');const f={};if(s_(r.Source)!==src)f.Source=src;if(r.HorsReseau)f.HorsReseau=false;if(Object.keys(f).length)acts.push(['UpdateRecord','Invites',r.id,f]);}
+      else if(isManaged(r)){const engaged=r.DateInvitation||r.Reponse||(+r.NbRelances||0)>0;if(!engaged)acts.push(['RemoveRecord','Invites',r.id]);else if(!r.HorsReseau)acts.push(['UpdateRecord','Invites',r.id,{HorsReseau:true}]);}
+    });
+    const all=bulkInv(add).concat(acts);
+    if(all.length){await act(all);changed+=all.length;if(add.length)UI.syncNews[c.id]=add.map(x=>x.Personne);}
+  }
+  return changed;
+}
+function whoPanel(c){
+  const L=campLinks(c),st=campStats(c),news=(UI.syncNews||{})[c.id]||[];
+  const chip=(k,id,l)=>'<span class="b3 '+(k==='n'?'bl':'cat')+'">'+esc(l)+' <a class="x" data-v3="cunlink" data-k="'+k+'" data-id="'+id+'" data-name="'+esc(l)+'" title="Retirer">×</a></span>';
+  const hors=S.inv.filter(i=>i.HorsReseau).length;
+  return (news.length?'<div class="alert3">🆕 <span><b>'+news.length+' personne(s)</b> ont rejoint les réseaux ou catégories de cette campagne et ont été ajoutées automatiquement à la liste (statut « à inviter »).</span><button class="b sm sec" data-v3="newsok" data-id="'+c.id+'">Compris</button></div>':'')+
+   '<div class="card3 top3 who"><div class="row" style="margin:0"><b>Qui inviter ?</b><span class="muted small">La liste suit en direct les réseaux et catégories choisis.</span><span class="sep"></span><button class="b sm" data-v3="cadd" data-k="n">＋ Réseau</button><button class="b sm" data-v3="cadd" data-k="c">＋ Catégorie</button></div>'+
+   '<div class="chips"><span class="lab3">RÉSEAUX</span> '+(L.nets.map(n=>chip('n',n.id,n.Nom)).join(' ')||'<span class="muted small">aucun</span>')+' <span class="lab3" style="margin-left:12px">CATÉGORIES</span> '+(L.cats.map(n=>chip('c',0,n)).join(' ')||'<span class="muted small">aucune</span>')+'</div>'+
+   '<div class="small"><b>'+st.n+' invités</b> <span class="muted">(chacun compté une fois)</span>'+(hors?' · <span style="color:#b34000">'+hors+' ne figurent plus dans le réseau (déjà invités ou ayant répondu : conservés)</span>':'')+'</div></div>';
+}
+function openCAdd(k){
+  const c=curCamp(),L=campLinks(c);
+  modal('<h2>Qui inviter dans « '+esc(c.Nom)+' » ?</h2><p class="small muted">Cochez des réseaux et/ou des catégories. Les personnes sont ajoutées tout de suite, et celles qui rejoindront ces réseaux ou catégories plus tard seront ajoutées automatiquement.</p><div class="grid2"><div><b>Réseaux</b><div class="chklist" style="max-height:260px">'+
+   (myNets().map(r=>'<label><input type="checkbox" data-cn="'+r.id+'"'+(L.nets.some(x=>x.id===r.id)?' checked':'')+'> '+esc(r.Nom)+' <span class="muted small">· '+netIds(r.id).size+'</span></label>').join('')||'<span class="muted small">Aucun réseau : créez-en dans la base.</span>')+'</div></div><div><b>Catégories</b><div class="chklist" style="max-height:260px">'+
+   S.cat.map(x=>'<label><input type="checkbox" data-cc="'+esc(x.Nom)+'"'+(L.cats.includes(x.Nom)?' checked':'')+'> '+esc(x.Nom)+' <span class="muted small">· '+catCount(x.Nom)+'</span></label>').join('')+'</div></div></div>'+
+   '<div class="row"><button class="b" data-v3="caddok">Valider</button><button class="b sec" data-act="close">Annuler</button></div>');
+}
+async function setCampLinks(c,nids,cats){
+  await grist.docApi.applyUserActions([['UpdateRecord','Campagnes',c.id,{ReseauxIds:JSON.stringify(nids),CatsLiees:JSON.stringify(cats)}]]);
+  c.ReseauxIds=JSON.stringify(nids);c.CatsLiees=JSON.stringify(cats);
+}
+
+/* ---------- Étape 2 : Formulaire ---------- */
+function rForm(m){
+  const c=curCamp(),p=P(),ok=!!s_(p.lienFormulaire).trim();
+  m.innerHTML='<div class="card3 top3"><h3>Formulaire de réponse</h3>'+(ok?'<div class="okbox3">✔ Lien enregistré : <a href="'+esc(p.lienFormulaire)+'" target="_blank" rel="noopener">'+esc(p.lienFormulaire)+'</a></div>':'<div class="warn">Le lien du formulaire n’est pas encore enregistré : il est nécessaire pour envoyer les invitations.</div>')+
+   '<p class="small muted">Le formulaire est créé dans Grist, dans la table « '+esc(repTable())+' ». L’assistant vous guide (création automatique si votre version de Grist le permet, sinon quelques clics).</p>'+
+   '<div class="row"><button class="b" data-ca="form" data-id="'+c.id+'">Assistant du formulaire…</button></div>'+
+   '<div class="field"><label>Lien public du formulaire</label><input data-par="lienFormulaire" value="'+esc(p.lienFormulaire)+'"></div>'+
+   '<div class="fields"><div class="field"><label>Date limite de réponse</label><input data-par="dateLimite" value="'+esc(p.dateLimite)+'"></div><div class="field"><label>Nombre de places</label><input data-par="jauge" value="'+esc(p.jauge)+'"></div></div></div>';
+}
+/* ---------- Étape 3 : Envoi ---------- */
+function rEnvoi(m){
+  const rel=UI.step==='relancer';
+  m.innerHTML='<div class="pills3"><button class="'+(!rel?'on':'')+'" data-step="inviter">Invitation</button><button class="'+(rel?'on':'')+'" data-step="relancer">Relance</button></div><div id="envobody"></div>';
+  (rel?rRelancer:rInviter)($('#envobody'));
+}
+/* ---------- Réglages de la campagne ---------- */
+function rCfg3(m){
+  rCfg(m);
+  const h=m.querySelector('h1');if(h)h.remove();const l=m.querySelector('p.lead');if(l)l.textContent='Ces réglages ne concernent que cette campagne (hors graphisme et catégories). Ils se font une fois.';
+  [...m.querySelectorAll('.panel')].forEach(pn=>{const t=(pn.querySelector('h2')||{}).textContent||'';if(t==='Catégories')pn.innerHTML='<h2>Catégories</h2><p class="small muted">Les catégories se gèrent maintenant dans <b>Gestion de la base › Catégories</b>. <button class="b sm sec" data-step="bcat">Ouvrir</button></p>';});
+  const p=P(),c=curCamp();
+  const sel=(k,opts)=>'<select data-par="'+k+'">'+opts.map(([v,l])=>'<option value="'+v+'"'+((p[k]||opts[0][0])===v?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+  m.insertAdjacentHTML('beforeend','<div class="panel"><h2>Adresse d’envoi</h2><p class="small muted">Quand une personne a plusieurs adresses e-mail, à laquelle écrire dans cette campagne ? Ce choix ne change rien dans la base.</p><div class="field">'+
+   sel('adrMode',[['principale','Adresse principale de chaque fiche (la première)'],['pro','Adresse professionnelle quand elle existe, sinon la principale'],['toutes','Toutes les adresses de la fiche']])+'</div></div>'+
+   '<div class="panel"><h2>Fin de campagne</h2><p class="small muted">Les réponses et l’historique des envois sont conservés.</p><div class="row"><button class="b sec" data-ca="dup" data-id="'+c.id+'">Dupliquer pour l’an prochain…</button>'+(c.Defaut?'':'<button class="b sec" data-ca="archive" data-id="'+c.id+'">Archiver</button>')+'</div></div>');
+}
+
+/* ======================= Gestionnaire d'événements v3 ======================= */
+document.addEventListener('change',async ev=>{
+  const el=ev.target;
+  try{
+    if(el.id==='fxls'&&el.files[0]){const f=el.files[0];toast('Lecture du fichier…');const r=await parseExcel(f);UI.bx=Object.assign({name:f.name,rows:r.rows},planBaseImport(r.rows));render();}
+  }catch(e){toast('Erreur : '+(e.message||e),true);}
+});
+document.addEventListener('input',ev=>{if(ev.target.id==='cq'){UI.cq=ev.target.value;rBCat($('#wbody'));const i=$('#cq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length);}}});
+document.addEventListener('click',async ev=>{
+  const t=ev.target.closest('[data-v3]');if(!t)return;const a=t.dataset.v3,id=+t.dataset.id||0;
+  try{
+    if(a==='opencamp'){setCampId(id);UI.step='liste';UI.fcat='';UI.quick='';UI.fsrc='';UI.sel=0;await loadAll();await ensureCategories();await syncReponses();render();return;}
+    if(a==='cchk'){t.checked?UI.cchk.add(id):UI.cchk.delete(id);return;}
+    if(a==='catpub'){await grist.docApi.applyUserActions([['UpdateRecord','Categories',id,{PubForm:t.checked}]]);const c=S.cat.find(x=>x.id===id);if(c)c.PubForm=t.checked;try{await syncFormChoices();}catch(e){}toast('Liste du formulaire mise à jour');return;}
+    if(a==='catnew'){openCatName('Nouvelle catégorie','','catnewok');return;}
+    if(a==='catnewok'){const n=s_($('#cnn').value).trim();if(!n){toast('Donnez un nom.',true);return;}if(S.cat.some(c=>norm(c.Nom)===norm(n))){toast('Cette catégorie existe déjà.',true);return;}
+      const o=S.cat.reduce((m,c)=>Math.max(m,c.Ordre||0),0)+1;await grist.docApi.applyUserActions([['AddRecord','Categories',null,{Nom:n,Ordre:o,PubForm:true}]]);S.cat=(await fetchRows('Categories')).sort((x,y)=>(x.Ordre||0)-(y.Ordre||0)||x.id-y.id);await afterCatChange('Catégorie « '+n+' » créée');return;}
+    if(a==='catren'){const c=S.cat.find(x=>x.id===id);openCatName('Renommer la catégorie',c.Nom,'catrenok',id);return;}
+    if(a==='catrenok'){const c=S.cat.find(x=>x.id===id),n=s_($('#cnn').value).trim();if(!n||n===c.Nom){closeModal();return;}
+      const ex=S.cat.find(x=>x.id!==id&&norm(x.Nom)===norm(n));if(ex){toast('Ce nom existe déjà : utilisez « Fusionner ».',true);return;}
+      const old=c.Nom;await grist.docApi.applyUserActions([['UpdateRecord','Categories',id,{Nom:n}]]);await movePersonsCat(old,n);await renameCatRefs(old,n);S.cat=(await fetchRows('Categories')).sort((x,y)=>(x.Ordre||0)-(y.Ordre||0)||x.id-y.id);await afterCatChange('Catégorie renommée : les personnes et les réseaux suivent');return;}
+    if(a==='catsee'){const c=S.cat.find(x=>x.id===id);UI.step='pers';UI.pcat=c.Nom;UI.pnet=0;UI.pbase=true;UI.pnews=false;UI.pq='';UI.pchk=new Set();render();return;}
+    if(a==='catdel'){const c=S.cat.find(x=>x.id===id);modal('<h2>Supprimer la catégorie « '+esc(c.Nom)+' » ?</h2><p>Elle est vide et inutilisée.</p><div class="row"><button class="b red" data-v3="catdelok" data-id="'+id+'">Supprimer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='catdelok'){await grist.docApi.applyUserActions([['RemoveRecord','Categories',id]]);S.cat=(await fetchRows('Categories')).sort((x,y)=>(x.Ordre||0)-(y.Ordre||0)||x.id-y.id);await afterCatChange('Catégorie supprimée');return;}
+    if(a==='catmerge'){const ids=[...UI.cchk];if(ids.length<2){toast('Cochez au moins deux catégories à fusionner.',true);return;}
+      modal('<h2>Fusionner '+ids.length+' catégories</h2><p class="small muted">Toutes les personnes passent dans la catégorie conservée ; les autres catégories disparaissent. Les réseaux sont mis à jour.</p><div class="field"><label>Catégorie conservée</label><select id="cmk">'+ids.map(i=>'<option value="'+i+'">'+esc(S.cat.find(c=>c.id===i).Nom)+'</option>').join('')+'</select></div><div class="row"><button class="b" data-v3="catmergeok">Fusionner</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='catmergeok'){const keep=S.cat.find(c=>c.id===+$('#cmk').value),drops=[...UI.cchk].filter(i=>i!==keep.id).map(i=>S.cat.find(c=>c.id===i));
+      for(const d of drops){await movePersonsCat(d.Nom,keep.Nom);await renameCatRefs(d.Nom,keep.Nom);}
+      await grist.docApi.applyUserActions([['BulkRemoveRecord','Categories',drops.map(d=>d.id)]]);UI.cchk=new Set();S.cat=(await fetchRows('Categories')).sort((x,y)=>(x.Ordre||0)-(y.Ordre||0)||x.id-y.id);await afterCatChange('Catégories fusionnées dans « '+keep.Nom+' »');return;}
+    if(a==='catset'){const ids=pickedIds();if(!ids.length){toast('Cochez d’abord des personnes.',true);return;}
+      modal('<h2>Changer la catégorie de '+ids.length+' personne(s)</h2><div class="field"><label>Nouvelle catégorie principale</label><select id="csn">'+S.cat.map(c=>'<option>'+esc(c.Nom)+'</option>').join('')+'</select></div><div class="field"><label>… ou une nouvelle catégorie</label><input id="csnew" placeholder="Nom (facultatif)"></div><div class="row"><button class="b" data-v3="catsetok">Appliquer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='catsetok'){const ids=pickedIds(),nn=s_($('#csnew').value).trim(),cat=nn||$('#csn').value;
+      if(nn&&!S.cat.some(c=>c.Nom===nn)){const o=S.cat.reduce((m,c)=>Math.max(m,c.Ordre||0),0)+1;await grist.docApi.applyUserActions([['AddRecord','Categories',null,{Nom:nn,Ordre:o,PubForm:true}]]);S.cat=(await fetchRows('Categories')).sort((x,y)=>(x.Ordre||0)-(y.Ordre||0)||x.id-y.id);}
+      await grist.docApi.applyUserActions([['BulkUpdateRecord','Personnes',ids,{Categorie:ids.map(()=>cat)}]]);UI.pchk=new Set();await afterCatChange(ids.length+' personne(s) déplacée(s) vers « '+cat+' »');return;}
+    /* réseaux */
+    if(a==='netnew2'){modal('<h2>Nouveau réseau</h2><div class="field"><label>Nom du réseau</label><input id="nn" placeholder="Ex. : RESEAU_Voeux_personnels_2027"></div><p class="small muted">Vous choisirez ensuite les catégories et les personnes qui le composent.</p><div class="row"><button class="b" data-v3="netnew2ok">Créer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='netnew2ok'){const nom=s_($('#nn').value).trim();if(!nom){toast('Donnez un nom au réseau.',true);return;}if(S.nets.some(r=>norm(r.Nom)===norm(nom))){toast('Un réseau porte déjà ce nom.',true);return;}
+      const rid=await createNet(nom,[],{Categories:'[]',Exclus:'[]'});closeModal();await reloadAll();UI.rid=rid;UI.step='bcomp';render();toast('Réseau créé : composez-le ci-dessous');return;}
+    if(a==='netopen'){UI.rid=id;UI.rlist=false;UI.step='bcomp';render();return;}
+    if(a==='netcat'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Categories));t.checked?L.add(t.dataset.cat):L.delete(t.dataset.cat);await saveNetRule(r,{Categories:JSON.stringify([...L])});return;}
+    if(a==='netrmman'){const rows=S.app.filter(x=>x.Reseau===UI.rid&&x.Personne===id).map(x=>x.id);if(rows.length)await grist.docApi.applyUserActions([['BulkRemoveRecord','Appartenances',rows]]);await reloadAll();render();return;}
+    if(a==='netexcl'||a==='netinc'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Exclus));a==='netexcl'?L.add(id):L.delete(id);await saveNetRule(r,{Exclus:JSON.stringify([...L])});return;}
+    if(a==='netlist'){UI.rlist=!UI.rlist;render();return;}
+    if(a==='netfill2'){UI.fbTarget=id;openFromBase();return;}
+    if(a==='netren2'){const r=S.nets.find(x=>x.id===id);modal('<h2>Renommer le réseau</h2><div class="field"><label>Nom</label><input id="nn" value="'+esc(r.Nom)+'"></div><div class="row"><button class="b" data-v3="netren2ok" data-id="'+id+'">Renommer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='netren2ok'){const r=S.nets.find(x=>x.id===id),nom=s_($('#nn').value).trim();if(!nom)return;const old=r.Nom;
+      await grist.docApi.applyUserActions([['UpdateRecord','Reseaux',id,{Nom:nom}]]);
+      const ups=S.invAll.filter(x=>s_(x.Source).split(' | ').includes(old)).map(x=>['UpdateRecord','Invites',x.id,{Source:s_(x.Source).split(' | ').map(n=>n===old?nom:n).join(' | ')}]);if(ups.length)await grist.docApi.applyUserActions(ups);
+      closeModal();await reloadAll();render();return;}
+    if(a==='netdup2'){const r=S.nets.find(x=>x.id===id);modal('<h2>Dupliquer le réseau</h2><p class="small muted">La règle (catégories), les personnes ajoutées à la main et les exclusions sont reprises. L’historique des cartes n’est pas copié.</p><div class="field"><label>Nom du nouveau réseau</label><input id="nn" value="'+esc(nextYearName(r.Nom))+'"></div><div class="row"><button class="b" data-v3="netdup2ok" data-id="'+id+'">Dupliquer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='netdup2ok'){const r=S.nets.find(x=>x.id===id),nom=s_($('#nn').value).trim();if(!nom)return;
+      const rid=await createNet(nom,[],{StdInit:r.StdInit,StdRem:r.StdRem,Categories:r.Categories||'[]',Exclus:r.Exclus||'[]'});const src=S.app.filter(x=>x.Reseau===id);
+      if(src.length)await grist.docApi.applyUserActions([['BulkAddRecord','Appartenances',src.map(()=>null),{Personne:src.map(x=>x.Personne),Reseau:src.map(()=>rid),Phrase:src.map(x=>s_(x.Phrase)),Formule:src.map(x=>s_(x.Formule))}]]);
+      closeModal();await reloadAll();UI.rid=rid;UI.step='bcomp';render();toast('Réseau dupliqué : « '+nom+' »');return;}
+    if(a==='netdel2'){const r=S.nets.find(x=>x.id===id),u=netUsedBy(id);
+      if(u.length){modal('<h2>Suppression impossible</h2><p>Le réseau « '+esc(r.Nom)+' » est utilisé par : <b>'+u.map(c=>esc(c.Nom)).join(', ')+'</b>. Retirez-le d’abord de ces campagnes.</p><div class="row"><button class="b" data-act="close">Compris</button></div>');return;}
+      modal('<h2>Supprimer le réseau « '+esc(r.Nom)+' » ?</h2><p>Les personnes restent dans la base.</p><div class="row"><button class="b red" data-v3="netdel2ok" data-id="'+id+'">Supprimer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
+    if(a==='netdel2ok'){const acts=[],ap=S.app.filter(x=>x.Reseau===id).map(x=>x.id),ce=S.cenv.filter(x=>x.Reseau===id).map(x=>x.id);if(ap.length)acts.push(['BulkRemoveRecord','Appartenances',ap]);if(ce.length)acts.push(['BulkRemoveRecord','EnvoisCartes',ce]);acts.push(['RemoveRecord','Reseaux',id]);
+      await grist.docApi.applyUserActions(acts);closeModal();UI.step='bnet';await reloadAll();render();toast('Réseau supprimé');return;}
+    if(a==='pmerge'){const keep=+t.dataset.keep,drops=t.dataset.drop.split(',').map(Number);await mergePersons(keep,drops);await reloadAll();render();toast('Fiches fusionnées');return;}
+    /* Excel */
+    if(a==='xlscancel'){UI.bx=null;render();return;}
+    if(a==='xlsimport'){const r=await importBase(UI.bx.rows);UI.bx=null;await reloadAll();render();toast(r.added+' personne(s) ajoutée(s) à la base, '+r.updated+' fiche(s) complétée(s)');return;}
+    if(a==='xlsexport'||a==='xlspers'){
+      const cat=a==='xlsexport'?($('#xcat')||{}).value:'';let L=a==='xlspers'?persFiltered():S.pers.slice();if(cat)L=L.filter(p=>s_(p.Categorie)===cat);
+      const rank=new Map(S.cat.map((c,k)=>[c.Nom,k]));L.sort((x,y)=>(rank.has(x.Categorie)?rank.get(x.Categorie):9999)-(rank.has(y.Categorie)?rank.get(y.Categorie):9999)||(+x.Rang||0)-(+y.Rang||0)||s_(x.Nom).localeCompare(s_(y.Nom),'fr'));
+      const nm=new Map();S.nets.forEach(n=>netIds(n.id).forEach(p=>(nm.get(p)||nm.set(p,[]).get(p)).push(n.Nom)));
+      await xlsWrite(L.map(p=>Object.assign({},p,{Reseaux:(nm.get(p.id)||[]).join(' ; ')})),'Base_personnes_'+todayIso()+'.xlsx',true);toast(L.length+' personne(s) exportée(s)');return;}
+    if(a==='xlsmodel'){await xlsWrite([],'Modele_import_personnes.xlsx',false);return;}
+    /* campagnes */
+    if(a==='cadd'){openCAdd(t.dataset.k);return;}
+    if(a==='caddok'){const c=curCamp(),nids=[...document.querySelectorAll('#modal [data-cn]:checked')].map(x=>+x.dataset.cn),cats=[...document.querySelectorAll('#modal [data-cc]:checked')].map(x=>x.dataset.cc);
+      await setCampLinks(c,nids,cats);closeModal();const n=await syncCampaigns();await loadAll();render();toast(n?'Liste d’invités mise à jour ('+n+' modification(s))':'Aucun changement');return;}
+    if(a==='cunlink'){const c=curCamp(),L=campLinks(c);let nids=L.nets.map(n=>n.id),cats=L.cats;if(t.dataset.k==='n')nids=nids.filter(x=>x!==id);else cats=cats.filter(x=>x!==t.dataset.name);
+      await setCampLinks(c,nids,cats);const n=await syncCampaigns();await loadAll();render();toast('Retiré : les personnes non invitées disparaissent de la liste, les autres sont conservées');return;}
+    if(a==='newsok'){delete UI.syncNews[id];render();return;}
+  }catch(e){console.error(e);toast('Erreur : '+(e.message||e),true);}
+});
+
+
+function catsField(){return '<div class="field"><label>Inviter aussi des catégories entières (facultatif)</label><div style="max-height:120px;overflow:auto;border:1px solid #ddd;padding:6px">'+S.cat.map(c=>'<label style="display:flex;gap:8px;padding:2px 0"><input type="checkbox" data-ccats="'+esc(c.Nom)+'"><span>'+esc(c.Nom)+' <span class="muted small">('+catCount(c.Nom)+')</span></span></label>').join('')+'</div></div><div class="field"><label>Type de campagne</label><select id="ctype"><option value="Invitation">Invitation avec formulaire de réponse</option><option value="Information">Information simple (sans réponse attendue)</option></select></div>';}
+function addToFicheBlock(v,r,cand){
+  if(!cand)return '';const e=emailKey(r);const newMail=e&&!emails(cand.Email).includes(e);
+  const newFn=s_(r.Fonction).trim()&&!norm(fonctions(cand)).includes(norm(r.Fonction));
+  if(!newMail&&!newFn)return '';
+  const mm=v.mail||'keep',rd=(val,l)=>'<label style="display:block;padding:2px 0"><input type="radio" name="vmail" value="'+val+'"'+(mm===val?' checked':'')+'> '+l+'</label>';
+  return '<h3>Ajouter à la fiche <span class="muted small">(sans rien écraser)</span></h3><div class="sub" style="margin-left:0">'+
+   (newMail?'<div><b>Nouvelle adresse e-mail : '+esc(e)+'</b></div>'+rd('keep','L’<b>ajouter</b> comme 2<sup>e</sup> adresse (la fiche garde son adresse principale actuelle)')+rd('new','L’ajouter et en faire l’<b>adresse principale</b>')+rd('replace','<b>Remplacer</b> l’adresse actuelle par celle-ci')+rd('none','Ne pas l’enregistrer')+'<div style="margin:4px 0 6px 20px" class="small">Type d’adresse : <select id="vlab"><option'+(v.lab==='Perso'?' selected':'')+'>Perso</option><option'+(v.lab!=='Perso'?' selected':'')+'>Pro</option></select></div>':'')+
+   (newFn?'<div style="margin-top:6px"><label><input type="checkbox" id="vfn"'+(v.fn?' checked':'')+'> Ajouter aussi la fonction « '+esc(r.Fonction)+' » à la fiche</label></div>':'')+'</div>';
+}
 
 (async function init(){
   try{
