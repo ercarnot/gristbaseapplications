@@ -134,7 +134,7 @@
     <button class="tab" data-tab="taches">Tâches</button>
     <button class="tab" data-tab="projets">Projets</button>
     <button class="tab" data-tab="mailprojet">✉ Mail → Projet</button>
-    <button class="tab" data-tab="dossiers">Dossiers</button>
+    <button class="tab" data-tab="dossiers">Thématiques</button>
     <button class="tab" data-tab="modeles">Modèles</button>
     <button class="tab" data-tab="export3">Export 3 semaines</button>
     <button class="tab" data-tab="film">Film de l'année</button>
@@ -204,7 +204,32 @@ const GristAPI = {
       Parametres:[
         {id:"NomService", fields:{label:"NomService", type:"Text"}},
         {id:"TemplateEdlObjet", fields:{label:"TemplateEdlObjet", type:"Text"}},
-        {id:"TemplateEdlCorps", fields:{label:"TemplateEdlCorps", type:"Text"}}
+        {id:"TemplateEdlCorps", fields:{label:"TemplateEdlCorps", type:"Text"}},
+        {id:"MesAdresses", fields:{label:"MesAdresses", type:"Text"}}
+      ],
+      Pieces:[
+        {id:"Projet", fields:{label:"Projet", type:"Int"}},
+        {id:"Nature", fields:{label:"Nature", type:"Text"}},
+        {id:"Date", fields:{label:"Date", type:"Numeric"}},
+        {id:"Nom", fields:{label:"Nom", type:"Text"}},
+        {id:"Objet", fields:{label:"Objet", type:"Text"}},
+        {id:"De", fields:{label:"De", type:"Text"}},
+        {id:"A", fields:{label:"A", type:"Text"}},
+        {id:"Cc", fields:{label:"Cc", type:"Text"}},
+        {id:"MessageId", fields:{label:"MessageId", type:"Text"}},
+        {id:"Texte", fields:{label:"Texte", type:"Text"}},
+        {id:"Type", fields:{label:"Type", type:"Text"}},
+        {id:"Taille", fields:{label:"Taille", type:"Int"}},
+        {id:"NbPJ", fields:{label:"NbPJ", type:"Int"}},
+        {id:"PJNoms", fields:{label:"PJNoms", type:"Text"}},
+        {id:"Montant", fields:{label:"Montant", type:"Numeric"}},
+        {id:"Note", fields:{label:"Note", type:"Text"}},
+        {id:"Morceaux", fields:{label:"Morceaux", type:"Int"}}
+      ],
+      PiecesDonnees:[
+        {id:"Piece", fields:{label:"Piece", type:"Int"}},
+        {id:"Morceau", fields:{label:"Morceau", type:"Int"}},
+        {id:"Donnee", fields:{label:"Donnee", type:"Text"}}
       ],
       Agents:[
         {id:"Nom", fields:{label:"Nom", type:"Text"}},
@@ -680,7 +705,7 @@ function renderDashboard(){
 
     <div class="row">
       <div class="col card">
-        <strong>Charge par dossier</strong>
+        <strong>Charge par thématique</strong>
         <div style="margin-top:12px;">
           ${Object.entries(parDossier).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
             <div class="bar-row"><div class="lbl">${k}</div>
@@ -703,7 +728,7 @@ function renderDashboard(){
       <strong>Tâches en retard</strong>
       ${enRetard.length===0 ? '<p class="empty">Aucune tâche en retard.</p>' : `
       <table style="margin-top:10px;">
-        <tr><th>Titre</th><th>Dossier</th><th>Agent</th><th>Priorité</th><th>Échéance</th><th>Statut</th></tr>
+        <tr><th>Titre</th><th>Thématique</th><th>Agent</th><th>Priorité</th><th>Échéance</th><th>Statut</th></tr>
         ${enRetard.map(t=>`<tr class="overdue">
           <td>${t.fields.Titre||""}</td>
           <td>${dossierNom(t.fields.Dossier)}</td>
@@ -780,6 +805,7 @@ function renderTaches(){
       </div>
       <div style="display:flex;gap:8px;">
         <button class="btn small secondary" onclick="openEditProjetModal(${projetFiltre.id})">✎ Modifier le projet</button>
+        <button class="btn small secondary" onclick="openJournalModal(${projetFiltre.id})">📁 Journal</button>
         <button class="btn small ghost" onclick="tacheFilters.projet='';renderTaches();">✕ Retirer le filtre</button>
       </div>
     </div>` : ''}
@@ -791,7 +817,7 @@ function renderTaches(){
           <select id="fAgent"><option value="">Tous</option>${AGENTS.map(a=>`<option ${tacheFilters.agent===a?'selected':''}>${a}</option>`).join("")}</select>
         </div>
         <div class="col">
-          <label>Filtrer par dossier</label>
+          <label>Filtrer par thématique</label>
           <select id="fDossier"><option value="">Tous</option>${STATE.dossiers.map(d=>`<option value="${d.id}" ${tacheFilters.dossier===String(d.id)?'selected':''}>${d.fields.Nom}</option>`).join("")}</select>
         </div>
         <div class="col">
@@ -811,7 +837,7 @@ function renderTaches(){
     <div class="card">
       ${list.length===0 ? '<p class="empty">Aucune tâche pour ces filtres.</p>' : `
       <table>
-        <tr>${projetFiltre?'<th></th>':''}<th>Titre</th><th>Projet</th><th>Dossier</th><th>Agent</th><th>Priorité</th><th>Échéance</th><th>Statut</th><th></th></tr>
+        <tr>${projetFiltre?'<th></th>':''}<th>Titre</th><th>Projet</th><th>Thématique</th><th>Agent</th><th>Priorité</th><th>Échéance</th><th>Statut</th><th></th></tr>
         ${list.map((t,i)=>{
           const ech = fromGristDate(t.fields.DateEcheance);
           const late = ech && ech<today && !["Terminé","Annulé"].includes(t.fields.Statut);
@@ -919,7 +945,7 @@ function openTacheModal(id, defaultProjetId){
       <input type="text" id="mTitre" value="${f.Titre||""}">
       <div class="row">
         <div class="col">
-          <label>Dossier</label>
+          <label>Thématique</label>
           <select id="mDossier"><option value="">—</option>${STATE.dossiers.map(d=>`<option value="${d.id}" ${f.Dossier===d.id?'selected':''}>${d.fields.Nom}</option>`).join("")}</select>
         </div>
         <div class="col">
@@ -1288,13 +1314,13 @@ function downloadIcsCalendar(){
 function renderDossiers(){
   const view = document.getElementById('view');
   view.innerHTML = `
-    <h1>Dossiers</h1>
-    <p class="sub">Grands chantiers et thématiques du service</p>
+    <h1>Thématiques</h1>
+    <p class="sub">Grands thèmes du service, pour regrouper et filtrer les tâches et les projets</p>
     <div class="card no-print">
-      <button class="btn" onclick="openDossierModal()">+ Nouveau dossier</button>
+      <button class="btn" onclick="openDossierModal()">+ Nouvelle thématique</button>
     </div>
     <div class="card">
-      ${STATE.dossiers.length===0 ? '<p class="empty">Aucun dossier.</p>' : `
+      ${STATE.dossiers.length===0 ? '<p class="empty">Aucune thématique.</p>' : `
       <table>
         <tr><th>Nom</th><th>Catégorie</th><th>Statut</th><th>Tâches actives</th><th></th></tr>
         ${STATE.dossiers.map(d=>{
@@ -1321,7 +1347,7 @@ function openDossierModal(id){
   bg.innerHTML = `
     <div class="modal">
       <span class="close" onclick="this.closest('.modal-bg').remove()">✕</span>
-      <h2>${d ? "Modifier le dossier" : "Nouveau dossier"}</h2>
+      <h2>${d ? "Modifier la thématique" : "Nouvelle thématique"}</h2>
       <label>Nom</label><input type="text" id="dNom" value="${f.Nom||""}">
       <label>Catégorie</label>
       <select id="dCategorie">${cats.map(c=>`<option ${f.Categorie===c?'selected':''}>${c}</option>`).join("")}</select>
@@ -1342,7 +1368,7 @@ function openDossierModal(id){
       await refreshAll();
       bg.remove();
       renderDossiers();
-      toast("Dossier enregistré.");
+      toast("Thématique enregistrée.");
     }catch(e){ toast(e.message, true); }
   };
 }
@@ -1584,6 +1610,7 @@ function renderProjets(){
             </div>
             <div style="display:flex;gap:8px;">
               <button class="btn small secondary" onclick="openEditProjetModal(${p.id})">Modifier</button>
+              <button class="btn small secondary" onclick="openJournalModal(${p.id})">📁 Journal</button>
               <button class="btn small secondary" onclick="ouvrirLigneSig(${p.id})">📋 Ligne SIG</button>
               <button class="btn small ghost" onclick="tacheFilters={agent:'',dossier:'',projet:'${p.id}',statut:''};currentTab='taches';render();">Voir les tâches</button>
             </div>
@@ -1933,7 +1960,13 @@ function openEditProjetModal(id){
     const ids = modulesParDefaut(choisi);
     if(!ids.length){ toast("Ce modèle n'a aucune tâche-type.", true); return; }
     const detail = ids.map(i=>`${modeleNom(i)} (${blueprintForModele(i).length} tâches)${presents.includes(modeleNom(i)) ? ' — déjà présent' : ''}`).join("\n");
-    if(!confirm(`Ajouter à ce projet :\n${detail}`)) return;
+    const btnAj = document.getElementById('peAjouterModule');
+    if(btnAj.dataset.sur!=='1'){
+      btnAj.dataset.sur='1'; btnAj.textContent='Confirmer l\'ajout ('+ids.length+' module'+(ids.length>1?'s':'')+')';
+      toast("À ajouter : "+detail.replace(/\n/g,' · '));
+      setTimeout(()=>{ if(btnAj.isConnected){ btnAj.dataset.sur=''; btnAj.textContent='🧩 Ajouter ce module'; } },6000);
+      return;
+    }
     try{
       const refSec = toGristDate(document.getElementById('peDate').value || fromGristDate(f.DateReference) || todayISO());
       const n = await genererModules(id, ids, {refSec, agent: f.Agent});
@@ -2523,7 +2556,7 @@ function renderParametres(){
 
     <div class="card">
       <strong>Catégories</strong>
-      <p class="sub" style="margin-top:2px;">Utilisées pour les dossiers, projets, modèles, et pour organiser l'export 3 semaines.</p>
+      <p class="sub" style="margin-top:2px;">Utilisées pour les thématiques, projets, modèles, et pour organiser l'export 3 semaines.</p>
       <div id="paCatList" style="margin-top:10px;"></div>
       <hr style="margin:14px 0;border:none;border-top:1px solid var(--gris-bord)">
       <div class="row">
@@ -3544,6 +3577,323 @@ function renderExport3(){
 }
 
 /* =========================================================
+   JOURNAL DE DOSSIER — mails (.eml glissés depuis Thunderbird) et documents rangés dans la base Grist
+   Tout est stocké dans Grist (texte encodé en morceaux) : aucun envoi réseau de fichier.
+========================================================= */
+const JRN = { projet:null, pieces:[], donnees:null, cache:{}, ouvert:null, texteComplet:false, recherche:"", filtre:"tous" };
+const JRN_MORCEAU = 120000;
+
+function jrnB64(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); }
+function jrnDeB64(b){ const s=atob(b); const u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+function jrnBin(u8){ let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return s; }
+function jrnBytes(bin){ const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i)&255; return u; }
+function jrnDecode(u8, charset){ try{ return new TextDecoder((charset||'utf-8').toLowerCase()).decode(u8); }catch(e){ return new TextDecoder('utf-8').decode(u8); } }
+function jrnMaybeUtf8(bin){
+  if(!/[\x80-\xff]/.test(bin)) return bin;
+  try{ return new TextDecoder('utf-8',{fatal:true}).decode(jrnBytes(bin)); }catch(e){ return bin; }
+}
+function jrnMot2047(v){
+  v = v.replace(/(\?=)\s+(=\?)/g,'$1$2');
+  return v.replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g,(m,cs,enc,txt)=>{
+    try{
+      let bytes;
+      if(enc.toLowerCase()==='b') bytes = jrnDeB64(txt);
+      else{ const t=txt.replace(/_/g,' ').replace(/=([0-9A-Fa-f]{2})/g,(x,h)=>String.fromCharCode(parseInt(h,16))); bytes=jrnBytes(t); }
+      return jrnDecode(bytes, cs);
+    }catch(e){ return m; }
+  });
+}
+function jrnEntete(v){ return jrnMot2047(jrnMaybeUtf8(v||"")).replace(/\s+/g,' ').trim(); }
+function jrnParseHeaders(txt){
+  const out={}; txt.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/).forEach(l=>{
+    const i=l.indexOf(':'); if(i<1) return; const k=l.slice(0,i).trim().toLowerCase(); if(!(k in out)) out[k]=l.slice(i+1).trim();
+  }); return out;
+}
+function jrnParam(v, nom){
+  if(!v) return "";
+  let m = v.match(new RegExp(nom+"\\*=([^;]+)","i"));
+  if(m){ const x=m[1].trim().replace(/^"|"$/g,''); const mm=x.match(/^([^']*)'[^']*'(.*)$/); try{ return jrnDecode(jrnBytes(decodeURIComponent(mm?mm[2]:x).split('').map(c=>c).join('')) , mm?mm[1]:'utf-8'); }catch(e){} try{ return decodeURIComponent(mm?mm[2]:x); }catch(e){ return x; } }
+  m = v.match(new RegExp(nom+"=\\s*(\"([^\"]*)\"|[^;]+)","i"));
+  return m ? jrnEntete((m[2]!==undefined?m[2]:m[1]).trim()) : "";
+}
+function jrnCorps(bin, h){
+  const cte=(h['content-transfer-encoding']||'').toLowerCase().trim();
+  if(cte==='base64') { try{ return jrnDeB64(bin.replace(/[^A-Za-z0-9+/=]/g,'')); }catch(e){ return jrnBytes(bin); } }
+  if(cte==='quoted-printable'){
+    const t=bin.replace(/=\r?\n/g,'').replace(/=([0-9A-Fa-f]{2})/g,(x,hx)=>String.fromCharCode(parseInt(hx,16)));
+    return jrnBytes(t);
+  }
+  return jrnBytes(bin);
+}
+function jrnHtmlTexte(html){
+  return html.replace(/<(style|script)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|tr|li|h\d)>/gi,'\n').replace(/<[^>]+>/g,'')
+    .replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\n{3,}/g,'\n\n').trim();
+}
+function jrnWalk(bin, res){
+  const sep = bin.search(/\r?\n\r?\n/);
+  const hTxt = sep<0 ? bin : bin.slice(0,sep);
+  const corps = sep<0 ? "" : bin.slice(sep).replace(/^\r?\n\r?\n/,'');
+  const h = jrnParseHeaders(hTxt);
+  const ct = (h['content-type']||'text/plain').toLowerCase();
+  const type = ct.split(';')[0].trim();
+  if(type.startsWith('multipart/')){
+    const b = jrnParam(h['content-type'],'boundary') || (h['content-type'].match(/boundary="?([^";]+)"?/i)||[])[1];
+    if(!b) return h;
+    corps.split('--'+b).slice(1).forEach(p=>{ if(/^--/.test(p)) return; jrnWalk(p.replace(/^\r?\n/,''), res); });
+    return h;
+  }
+  const disp=(h['content-disposition']||'').toLowerCase();
+  const nom = jrnParam(h['content-disposition'],'filename') || jrnParam(h['content-type'],'name');
+  const estPJ = disp.startsWith('attachment') || nom || (!type.startsWith('text/') && type!=='message/rfc822') || type==='message/rfc822';
+  const data = jrnCorps(corps.replace(/\r?\n$/,''), h);
+  if(estPJ){
+    if(res.pjs) res.pjs.push({nom: nom || (type==='message/rfc822' ? 'message.eml' : 'piece-jointe'), type, data});
+  } else {
+    const txt = jrnDecode(data, jrnParam(h['content-type'],'charset')||'utf-8');
+    if(type==='text/html') res.html += txt+"\n"; else res.plain += txt+"\n";
+  }
+  return h;
+}
+function jrnParseEml(bin){
+  const res={plain:"",html:"",pjs:[]};
+  const sep=bin.search(/\r?\n\r?\n/);
+  const hdr=jrnParseHeaders(sep<0?bin:bin.slice(0,sep));
+  jrnWalk(bin,res);
+  const texte = (res.plain.trim() || jrnHtmlTexte(res.html)).trim();
+  return {hdr, texte, pjs:res.pjs};
+}
+function jrnAdresses(v){ return (v||"").match(/[\w.+'-]+@[\w.-]+\.\w+/g)?.map(x=>x.toLowerCase()) || []; }
+function jrnNoms(v){
+  v = jrnEntete(v);
+  return v.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>{ x=x.trim(); const m=x.match(/^"?([^"<]*?)"?\s*<[^>]*>$/); return (m && m[1].trim()) || x.replace(/[<>]/g,''); }).filter(Boolean).join(', ');
+}
+function jrnMesAdresses(){
+  const p=STATE.parametres[0]; let v=(p&&p.fields.MesAdresses)||"";
+  if(!v){ try{ v=localStorage.getItem("jrnMesAdresses")||""; }catch(e){} }
+  return jrnAdresses(v);
+}
+function jrnSens(p){
+  if(p.fields.Nature!=='mail') return 'document';
+  const mes=jrnMesAdresses(); const de=jrnAdresses(p.fields.De);
+  return de.some(a=>mes.includes(a)) ? 'envoye' : 'recu';
+}
+function jrnSlug(s,max){ return String(s||"").normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,max||60)||'sans-nom'; }
+function jrnDateTxt(sec){ if(!sec) return ""; const d=new Date(sec*1000); const z=n=>String(n).padStart(2,'0'); return `${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+function jrnDateFic(sec){ const d=new Date((sec||0)*1000); const z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}h${z(d.getMinutes())}`; }
+function jrnTaille(n){ return n>1048576 ? (n/1048576).toFixed(1)+' Mo' : Math.max(1,Math.round(n/1024))+' Ko'; }
+
+async function jrnCharger(){
+  const [pieces] = await Promise.all([GristAPI.getRecords("Pieces")]);
+  JRN.pieces = pieces.filter(p=>p.fields.Projet===JRN.projet);
+  JRN.pieces.sort((a,b)=>(a.fields.Date||0)-(b.fields.Date||0));
+}
+async function jrnDonnees(){
+  if(!JRN.donnees) JRN.donnees = await GristAPI.getRecords("PiecesDonnees");
+  return JRN.donnees;
+}
+async function jrnOctets(pieceId){
+  if(JRN.cache[pieceId]) return JRN.cache[pieceId];
+  const d=(await jrnDonnees()).filter(x=>x.fields.Piece===pieceId).sort((a,b)=>a.fields.Morceau-b.fields.Morceau);
+  const u=jrnDeB64(d.map(x=>x.fields.Donnee).join(''));
+  JRN.cache[pieceId]=u; return u;
+}
+function jrnTelecharger(nom, type, u8){
+  const url=URL.createObjectURL(new Blob([u8],{type:type||'application/octet-stream'}));
+  const a=document.createElement('a'); a.href=url; a.target='_blank'; a.download=nom; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function jrnRanger(file){
+  const u8=new Uint8Array(await file.arrayBuffer());
+  const estMail=/\.eml$/i.test(file.name)||file.type==='message/rfc822';
+  const f={Projet:JRN.projet, Taille:file.size, Type:file.type||'application/octet-stream', Nom:file.name};
+  if(estMail){
+    const m=jrnParseEml(jrnBin(u8)), h=m.hdr;
+    const mid=(h['message-id']||"").trim();
+    if(mid && JRN.pieces.some(p=>p.fields.MessageId===mid)) return 'doublon';
+    const dt=Date.parse(h['date']||"");
+    Object.assign(f,{Nature:'mail', Date: isNaN(dt)? Math.round(file.lastModified/1000) : Math.round(dt/1000),
+      De:jrnEntete(h['from']), A:jrnEntete(h['to']), Cc:jrnEntete(h['cc']), Objet:jrnEntete(h['subject'])||'(sans objet)',
+      MessageId:mid, Texte:m.texte, NbPJ:m.pjs.length, PJNoms:m.pjs.map(x=>x.nom).join('\n'), Type:'message/rfc822'});
+  } else {
+    Object.assign(f,{Nature:'document', Date:Math.round(file.lastModified/1000)||Math.round(Date.now()/1000), Objet:file.name, NbPJ:0});
+  }
+  const b64=jrnB64(u8), n=Math.ceil(b64.length/JRN_MORCEAU)||1;
+  f.Morceaux=n;
+  const id=await GristAPI.addRecord("Pieces", f);
+  const pid = (id && id.id) || id;
+  for(let i=0;i<n;i+=8){
+    const acts=[]; for(let k=i;k<Math.min(n,i+8);k++) acts.push(['AddRecord','PiecesDonnees',null,{Piece:pid,Morceau:k,Donnee:b64.slice(k*JRN_MORCEAU,(k+1)*JRN_MORCEAU)}]);
+    await grist.docApi.applyUserActions(acts);
+  }
+  JRN.donnees=null; delete JRN.cache[pid];
+  return 'ok';
+}
+
+async function openJournalModal(projetId){
+  JRN.projet=projetId; JRN.ouvert=null; JRN.donnees=null; JRN.cache={}; JRN.recherche=""; JRN.filtre="tous";
+  const projet=STATE.projets.find(p=>p.id===projetId); if(!projet) return;
+  const bg=document.createElement('div'); bg.className='modal-bg'; bg.id='jrnBg';
+  bg.innerHTML=`<div class="modal" style="max-width:1150px;">
+    <span class="close" onclick="document.getElementById('jrnBg').remove()">✕</span>
+    <h2>📁 Journal du dossier — ${esc(projet.fields.Nom)}</h2>
+    <div id="jrnAdr"></div>
+    <div id="jrnDrop" style="border:2px dashed #2f5fd6;border-radius:8px;padding:18px;text-align:center;background:#f3f6fd;margin:10px 0;">
+      Glissez ici des mails depuis Thunderbird (reçus ou envoyés) et des documents (devis, PDF…)
+      <div class="muted" id="jrnRes" style="margin-top:4px;font-size:.82rem;"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+      <input type="text" id="jrnRech" placeholder="Rechercher (objet, correspondant, texte des mails)…" style="flex:1;min-width:220px;">
+      <select id="jrnFiltre" style="width:auto;"><option value="tous">Tout</option><option value="recu">Mails reçus</option><option value="envoye">Mails envoyés</option><option value="document">Documents</option></select>
+      <button class="btn small" id="jrnZip">⬇ Exporter le dossier (ZIP)</button>
+    </div>
+    <div id="jrnListe"></div>
+    <div id="jrnDetail"></div>
+  </div>`;
+  document.body.appendChild(bg);
+  const drop=document.getElementById('jrnDrop');
+  ['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.style.background='#dfe8ff';}));
+  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.style.background='#f3f6fd';}));
+  drop.addEventListener('drop', async ev=>{
+    const fichiers=[...ev.dataTransfer.files]; if(!fichiers.length){ toast("Aucun fichier reçu : glissez le mail depuis Thunderbird.", true); return; }
+    let ok=0, dbl=0, ko=[];
+    for(const f of fichiers){
+      document.getElementById('jrnRes').textContent=`Rangement de ${f.name}…`;
+      try{ const r=await jrnRanger(f); if(r==='doublon') dbl++; else ok++; }catch(e){ ko.push(f.name+' : '+e.message); }
+    }
+    document.getElementById('jrnRes').textContent=`${ok} ajouté(s)` + (dbl?`, ${dbl} déjà présent(s) (ignoré(s))`:'') + (ko.length?`, ÉCHEC : ${ko.join(' ; ')}`:'');
+    await jrnCharger(); jrnAfficher();
+  });
+  document.getElementById('jrnRech').oninput=e=>{ JRN.recherche=e.target.value; jrnAfficher(); };
+  document.getElementById('jrnFiltre').onchange=e=>{ JRN.filtre=e.target.value; jrnAfficher(); };
+  document.getElementById('jrnZip').onclick=()=>jrnExporter();
+  jrnAdrAfficher();
+  try{ await jrnCharger(); }catch(e){ document.getElementById('jrnListe').innerHTML='<p class="empty">Tables du journal absentes : cliquez sur « Provisionner les tables Grist » (menu de gauche), puis rouvrez le journal.</p>'; return; }
+  jrnAfficher();
+}
+function jrnAdrAfficher(){
+  const mes=jrnMesAdresses(), el=document.getElementById('jrnAdr'); if(!el) return;
+  el.innerHTML = mes.length
+    ? `<div class="muted" style="font-size:.82rem;">Vos adresses (pour distinguer envoyés/reçus) : ${esc(mes.join(', '))} · <a href="#" id="jrnAdrMod">modifier</a></div>`
+    : `<div style="background:#fff7e0;border:1px solid #f0d27a;border-radius:6px;padding:8px 10px;font-size:.85rem;">Indiquez votre adresse mail pour distinguer les mails envoyés des mails reçus :
+        <input type="text" id="jrnAdrIn" placeholder="prenom.nom@…gouv.fr (plusieurs : séparées par des virgules)" style="margin-top:4px;"> <button class="btn small" id="jrnAdrOk" style="margin-top:4px;">Enregistrer</button></div>`;
+  const mod=document.getElementById('jrnAdrMod');
+  if(mod) mod.onclick=ev=>{ ev.preventDefault(); el.innerHTML=`<input type="text" id="jrnAdrIn" value="${esc(mes.join(', '))}"> <button class="btn small" id="jrnAdrOk">Enregistrer</button>`; jrnAdrBrancher(); };
+  jrnAdrBrancher();
+}
+function jrnAdrBrancher(){
+  const ok=document.getElementById('jrnAdrOk'); if(!ok) return;
+  ok.onclick=async ()=>{
+    const v=jrnAdresses(document.getElementById('jrnAdrIn').value).join(', ');
+    try{ localStorage.setItem("jrnMesAdresses", v); }catch(e){}
+    try{ const p=STATE.parametres[0]; if(p) await GristAPI.updateRecord("Parametres", p.id, {MesAdresses:v}); else await GristAPI.addRecord("Parametres",{MesAdresses:v}); await refreshAll(); }catch(e){}
+    jrnAdrAfficher(); jrnAfficher();
+  };
+}
+function jrnAfficher(){
+  const el=document.getElementById('jrnListe'); if(!el) return;
+  const q=JRN.recherche.trim().toLowerCase();
+  const liste=JRN.pieces.filter(p=>{
+    if(JRN.filtre!=='tous' && jrnSens(p)!==JRN.filtre) return false;
+    if(!q) return true;
+    const f=p.fields; return [f.Objet,f.De,f.A,f.Texte,f.PJNoms,f.Note,f.Nom].join(' ').toLowerCase().includes(q);
+  });
+  const total=JRN.pieces.reduce((s,p)=>s+(Number(p.fields.Montant)||0),0);
+  if(!JRN.pieces.length){ el.innerHTML='<p class="empty">Aucun élément pour le moment.</p>'; return; }
+  el.innerHTML=`<table><thead><tr><th>Date</th><th>Sens</th><th>Correspondant</th><th>Objet / document</th><th>📎</th><th>Montant €</th><th>Note</th><th></th></tr></thead><tbody>`+
+  liste.map(p=>{
+    const f=p.fields, s=jrnSens(p);
+    const badge = s==='recu' ? '<span class="chip" style="background:#2f7d57">↓ reçu</span>' : s==='envoye' ? '<span class="chip" style="background:#2f5fd6">↑ envoyé</span>' : '<span class="chip" style="background:#7a6a3a">document</span>';
+    const corr = f.Nature==='mail' ? esc(jrnNoms(s==='envoye'?f.A:f.De)) : '';
+    const pj = f.Nature==='mail' ? (f.NbPJ>0 ? `<a href="#" onclick="jrnPJ(${p.id});return false;" title="${esc((f.PJNoms||'').replace(/\n/g,', '))}">📎 ${f.NbPJ}</a>` : '') : `<a href="#" onclick="jrnOuvrirDoc(${p.id});return false;" title="Ouvrir">📎</a>`;
+    return `<tr><td style="white-space:nowrap;">${jrnDateTxt(f.Date)}</td><td>${badge}</td><td>${corr}</td>
+      <td>${f.Nature==='mail' ? `<a href="#" onclick="jrnDetail(${p.id});return false;">${esc(f.Objet)}</a>` : `<a href="#" onclick="jrnOuvrirDoc(${p.id});return false;">${esc(f.Objet||f.Nom)}</a> <span class="muted">(${jrnTaille(f.Taille||0)})</span>`}</td>
+      <td>${pj}</td>
+      <td><input type="text" style="width:78px;" value="${f.Montant||''}" onchange="jrnMaj(${p.id},{Montant:Number(this.value.replace(',','.'))||0})"></td>
+      <td><input type="text" style="min-width:120px;" value="${esc(f.Note||'')}" onchange="jrnMaj(${p.id},{Note:this.value})"></td>
+      <td><button class="btn small ghost" style="color:var(--urgent)" onclick="jrnSupprimer(this,${p.id})">✕</button></td></tr>
+      <tr id="jrnpj-${p.id}" style="display:none"><td colspan="8" style="background:#f6f8fd;font-size:.85rem;"></td></tr>`;
+  }).join('')+`</tbody></table><div class="muted" style="margin-top:6px;font-size:.82rem;">${liste.length} élément(s) sur ${JRN.pieces.length}${total?` · total des montants saisis : ${total.toLocaleString('fr-FR')} €`:''}</div>`;
+}
+async function jrnMaj(id, champs){ try{ await GristAPI.updateRecord("Pieces", id, champs); const p=JRN.pieces.find(x=>x.id===id); if(p) Object.assign(p.fields, champs); }catch(e){ toast(e.message,true); } }
+function jrnSupprimer(btn, id){
+  if(btn.dataset.sur!=='1'){ btn.dataset.sur='1'; btn.textContent='Sûr ?'; setTimeout(()=>{ if(btn.isConnected){ btn.dataset.sur=''; btn.textContent='✕'; } },3000); return; }
+  (async()=>{
+    try{
+      const d=(await jrnDonnees()).filter(x=>x.fields.Piece===id);
+      for(const x of d) await GristAPI.deleteRecord("PiecesDonnees", x.id);
+      await GristAPI.deleteRecord("Pieces", id); JRN.donnees=null; delete JRN.cache[id];
+      await jrnCharger(); jrnAfficher(); document.getElementById('jrnDetail').innerHTML='';
+    }catch(e){ toast(e.message,true); }
+  })();
+}
+async function jrnOuvrirDoc(id){
+  const p=JRN.pieces.find(x=>x.id===id); if(!p) return;
+  try{ jrnTelecharger(p.fields.Nom||p.fields.Objet, p.fields.Type, await jrnOctets(id)); }catch(e){ toast(e.message,true); }
+}
+async function jrnPJ(id){
+  const p=JRN.pieces.find(x=>x.id===id); if(!p) return;
+  try{
+    const m=jrnParseEml(jrnBin(await jrnOctets(id)));
+    if(m.pjs.length===1){ jrnTelecharger(m.pjs[0].nom, m.pjs[0].type, m.pjs[0].data); return; }
+    const row=document.getElementById('jrnpj-'+id), td=row.firstElementChild;
+    if(row.style.display!=='none'){ row.style.display='none'; return; }
+    td.innerHTML=m.pjs.map((x,i)=>`<div>📎 <a href="#" data-i="${i}">${esc(x.nom)}</a> <span class="muted">(${jrnTaille(x.data.length)})</span></div>`).join('');
+    td.querySelectorAll('a').forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const x=m.pjs[a.dataset.i]; jrnTelecharger(x.nom,x.type,x.data); });
+    row.style.display='';
+  }catch(e){ toast(e.message,true); }
+}
+function jrnCiter(t){
+  const l=t.split(/\r?\n/); const i=l.findIndex((x,k)=>k>0 && /^(Le .{5,160}(a écrit|écrit)\s*:?\s*$|On .{5,160}wrote:\s*$|-{3,}\s*(Message d'origine|Original Message)|De ?:\s.+|From:\s.+)/i.test(x.trim()));
+  return i>0 ? {court:l.slice(0,i).join('\n').trim(), complet:t, coupe:true} : {court:t, complet:t, coupe:false};
+}
+function jrnDetail(id){
+  const p=JRN.pieces.find(x=>x.id===id); if(!p) return; const f=p.fields;
+  const c=jrnCiter(f.Texte||'');
+  const el=document.getElementById('jrnDetail');
+  el.innerHTML=`<div style="border:1px solid var(--gris-bord);border-radius:8px;padding:12px 14px;margin-top:12px;">
+    <strong>${esc(f.Objet)}</strong><div class="muted" style="font-size:.82rem;margin:4px 0 8px;">${jrnDateTxt(f.Date)}<br>De : ${esc(f.De)}<br>À : ${esc(f.A)}${f.Cc?'<br>Cc : '+esc(f.Cc):''}</div>
+    <pre id="jrnTxt" style="white-space:pre-wrap;font-family:inherit;margin:0;"></pre>
+    <div style="margin-top:8px;display:flex;gap:8px;">${c.coupe?'<button class="btn small ghost" id="jrnPlus">Afficher le message complet (citations comprises)</button>':''}
+    <button class="btn small secondary" id="jrnEml">⬇ Télécharger le .eml</button></div></div>`;
+  const pre=document.getElementById('jrnTxt'); pre.textContent=c.court;
+  const plus=document.getElementById('jrnPlus'); if(plus) plus.onclick=()=>{ const o=plus.dataset.o==='1'; plus.dataset.o=o?'':'1'; pre.textContent=o?c.court:c.complet; plus.textContent=o?'Afficher le message complet (citations comprises)':'Réduire'; };
+  document.getElementById('jrnEml').onclick=async()=>{ try{ jrnTelecharger(f.Nom||'mail.eml','message/rfc822',await jrnOctets(id)); }catch(e){ toast(e.message,true); } };
+  el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function jrnCsv(lignes){ return '\ufeff'+lignes.map(l=>l.map(c=>{ c=String(c??''); return /[;"\n\r]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c; }).join(';')).join('\r\n'); }
+async function jrnExporter(){
+  const btn=document.getElementById('jrnZip'); const lab=btn.textContent; btn.disabled=true; btn.textContent='Préparation…';
+  try{
+    const projet=STATE.projets.find(p=>p.id===JRN.projet), pf=projet.fields, enc=new TextEncoder();
+    const racine=jrnSlug(pf.Nom,70), fichiers=[], pris=new Set();
+    const unique=n=>{ let b=n,i=2; while(pris.has(b)){ const k=n.lastIndexOf('.'); b = k>0 ? n.slice(0,k)+'-'+i+n.slice(k) : n+'-'+i; i++; } pris.add(b); return b; };
+    const ajout=(chemin,u8)=>fichiers.push({name:racine+'/'+unique(chemin), data:u8});
+    const taches=STATE.taches.filter(t=>t.fields.Projet===JRN.projet).sort((a,b)=>(a.fields.Ordre??0)-(b.fields.Ordre??0));
+    ajout('00-Fiche-projet.txt', enc.encode([
+      `PROJET : ${pf.Nom}`, `Statut : ${pf.Statut||''}`, `Catégorie : ${pf.Categorie||''}`, `Date de référence : ${pf.DateReference?fmtDateHuman(fromGristDate(pf.DateReference)):''}`,
+      `Responsable : ${pf.Agent||''}`, `Modules : ${modulesDuProjet(taches).join(', ')||''}`, '', 'BILAN :', pf.Bilan||'(aucun)', '', `Exporté le ${new Date().toLocaleString('fr-FR')}`].join('\r\n')));
+    ajout('01-Taches.csv', enc.encode(jrnCsv([['Module','Tâche','Agent','Statut','Priorité','Échéance']].concat(taches.map(t=>[t.fields.Module||'',t.fields.Titre||'',t.fields.Agent||'',t.fields.Statut||'',t.fields.Priorite||'',t.fields.DateEcheance?fmtDateHuman(fromGristDate(t.fields.DateEcheance)):''])))));
+    const index=[['Date','Sens','Correspondant','Objet / document','Pièces jointes','Montant','Note','Fichier']];
+    for(const p of JRN.pieces){
+      const f=p.fields, s=jrnSens(p), base=jrnDateFic(f.Date)+'_'+(s==='document'?'document':s)+'_'+jrnSlug(f.Objet||f.Nom,50);
+      const u8=await jrnOctets(p.id);
+      if(f.Nature==='mail'){
+        const chemin='02-Correspondances/'+base+'.eml'; ajout(chemin,u8);
+        const m=jrnParseEml(jrnBin(u8)); m.pjs.forEach(x=>ajout('02-Correspondances/'+base+'_pieces-jointes/'+jrnSlug(x.nom,80).replace(/-(?=\.[A-Za-z0-9]+$)/,''),x.data));
+        index.push([jrnDateTxt(f.Date),s==='envoye'?'envoyé':'reçu',jrnNoms(s==='envoye'?f.A:f.De),f.Objet,(f.PJNoms||'').replace(/\n/g,' | '),f.Montant||'',f.Note||'',chemin]);
+      } else {
+        const chemin='03-Documents/'+jrnDateFic(f.Date).slice(0,10)+'_'+jrnSlug(f.Nom,80); ajout(chemin,u8);
+        index.push([jrnDateTxt(f.Date),'document','',f.Objet||f.Nom,'',f.Montant||'',f.Note||'',chemin]);
+      }
+    }
+    ajout('04-Journal.csv', enc.encode(jrnCsv(index)));
+    jrnTelecharger(racine+'.zip','application/zip',new Uint8Array(await buildZipBlob(fichiers,'application/zip').arrayBuffer()));
+    toast(`Dossier exporté : ${JRN.pieces.length} élément(s), ${taches.length} tâche(s).`);
+  }catch(e){ toast("Export impossible : "+e.message,true); }
+  btn.disabled=false; btn.textContent=lab;
+}
+
+/* =========================================================
    EXPORT ODT (OpenDocument Text) — généré côté navigateur, sans dépendance
 ========================================================= */
 function crc32(bytes){
@@ -4015,7 +4365,7 @@ function renderRapportBody(year){
 
     <div class="row">
       <div class="col card">
-        <strong>Répartition par dossier</strong>
+        <strong>Répartition par thématique</strong>
         <div style="margin-top:10px;">
           ${Object.entries(parDossier).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
             <div class="bar-row"><div class="lbl">${k}</div>
