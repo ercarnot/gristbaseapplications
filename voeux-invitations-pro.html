@@ -321,7 +321,7 @@ const SCHEMA={
   C('DateInvitation','Text','Date d’invitation'),C('NbRelances','Int','Nb relances'),C('DateRelance','Text','Dernière relance'),
   C('Rang','Int','Rang (préséance)'),C('NotesProtocole','Text','Notes protocole'),C('PresentAnneePrecedente','Bool','Présent l’an dernier'),
   C('ListeAttente','Bool','Liste d’attente'),C('Arrive','Bool','Arrivé(e) le jour J'),C('Remarques','Text','Remarques'),
-  C('ReponseModifiee','Bool','Réponse modifiée (à vérifier)'),C('Telephone','Text','Téléphone'),C('ARevoir','Bool','Fiche à vérifier'),C('NoteVerif','Text','Motif de la vérification'),C('Historique','Text','Historique des modifications'),C('Campagne','Int','Campagne (id)'),C('EmailsPro','Text','E-mails professionnels'),C('HorsReseau','Bool','N’est plus dans le réseau')],
+  C('ReponseModifiee','Bool','Réponse modifiée (à vérifier)'),C('Telephone','Text','Téléphone'),C('ARevoir','Bool','Fiche à vérifier'),C('NoteVerif','Text','Motif de la vérification'),C('Historique','Text','Historique des modifications'),C('Campagne','Int','Campagne (id)'),C('EmailsPro','Text','E-mails professionnels'),C('ListeEffectif','Text','Liste de diffusion : effectif'),C('ListeDomaines','Text','Liste de diffusion : domaines'),C('HorsReseau','Bool','N’est plus dans le réseau')],
  Reponses:[C('Nom','Text','Nom'),C('Prenom','Text','Prénom'),C('Fonction','Text','Fonction ou titre'),
   C('Categorie','Choice','Votre catégorie',{widgetOptions:JSON.stringify({choices:[AUTRE]})}),
   C('Email','Text','Adresse e-mail'),
@@ -337,11 +337,11 @@ const SCHEMA={
  Campagnes:[C('Nom','Text','Nom'),C('Type','Text','Type'),C('Statut','Text','Statut'),C('Defaut','Bool','Campagne principale'),C('TableReponses','Text','Table des réponses'),C('Reglages','Text','Réglages (JSON)'),C('Ordre','Int','Ordre'),C('DateCreation','Text','Créée le'),C('Reseau','Text','Réseau'),C('ReseauxIds','Text','Réseaux liés (JSON)'),C('CatsLiees','Text','Catégories liées (JSON)')]
 };
 /* ===== Base unique des personnalités (v2) ===== */
-const PF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole','ARevoir','NoteVerif','EmailsPro'];
+const PF=['Categorie','Civilite','Prenom','Nom','Fonction1','Fonction2','Fonction3','Adresse1','Adresse2','CP','Ville','Email','Telephone','Rang','NotesProtocole','ARevoir','NoteVerif','EmailsPro','ListeEffectif','ListeDomaines'];
 const PFSET=new Set(PF);
 SCHEMA.Personnes=SCHEMA.Invites.filter(c=>PFSET.has(c.id)).concat([C('Origine','Text','Origine')]);
 SCHEMA.Invites.push(C('Personne','Int','Personne (id)'));SCHEMA.Invites.push(C('Source','Text','Réseau(x) d’origine'));
-SCHEMA.Reseaux=[C('Nom','Text','Nom'),C('Proprietaire','Text','Propriétaire (réseau d’expéditeur)'),C('StdInit','Text','Phrase standard – initiative'),C('StdRem','Text','Phrase standard – remerciement'),C('DateCreation','Text','Créé le'),C('VuJusqua','Int','Personnes de la base déjà vues (id max)'),C('Categories','Text','Catégories entières (JSON)'),C('Exclus','Text','Personnes exclues (JSON)')];
+SCHEMA.Reseaux=[C('Nom','Text','Nom'),C('Proprietaire','Text','Propriétaire (réseau d’expéditeur)'),C('StdInit','Text','Phrase standard – initiative'),C('StdRem','Text','Phrase standard – remerciement'),C('DateCreation','Text','Créé le'),C('VuJusqua','Int','Personnes de la base déjà vues (id max)'),C('Categories','Text','Catégories entières (JSON)'),C('Exclus','Text','Personnes exclues (JSON)'),C('Inclus','Text','Réseaux inclus (JSON)')];
 SCHEMA.Appartenances=[C('Personne','Int','Personne (id)'),C('Reseau','Int','Réseau (id)'),C('Phrase','Text','Phrase personnalisée'),C('Formule','Text','Formule d’appel')];
 SCHEMA.EnvoisCartes=[C('Reseau','Int','Réseau (id)'),C('Personne','Int','Personne (id)'),C('Type','Text','Type (init/rem)'),C('Annee','Int','Année'),C('Date','Text','Envoyée le')];
 const DEF={
@@ -528,6 +528,7 @@ function stats(){
   const per={};let T={n:0,aInviter:0,sansMail:0,invites:0,rep:0,pres:0,exc:0,sans:0,att:0};
   const row=c=>per[c]||(per[c]={n:0,rep:0,pres:0,exc:0,sans:0});
   S.inv.forEach(i=>{
+    if(isGrp(i)){const st0=status(i);if(st0==='ainviter')T.aInviter++;if(st0==='sansmail')T.sansMail++;if(i.DateInvitation)T.invites++;return;}
     const r=row(s_(i.Categorie)||'(sans catégorie)'),st=status(i);
     r.n++;T.n++;
     if(st==='ainviter')T.aInviter++;if(st==='sansmail')T.sansMail++;
@@ -582,8 +583,9 @@ function nameMatch(r,inv){
   const firstOk=!fn||!ifn||fn===ifn||(fn.length>=3&&ifn.startsWith(fn))||(ifn.length>=3&&fn.startsWith(ifn));
   return lastOk&&firstOk;
 }
-function laterExists(r){const k=emailKey(r);if(!k)return false;return S.rep.some(x=>x.id>r.id&&x.Invite!==-1&&emailKey(x)===k);}
+function laterExists(r){const k=emailKey(r);if(!k)return false;return S.rep.some(x=>x.id>r.id&&x.Invite!==-1&&emailKey(x)===k&&(!grpOn()||norm(x.Nom)===norm(r.Nom)));}
 function checkResponse(r){
+  {const g=grpCheck(r);if(g)return g;}
   const e=emailKey(r);let inv=e?findInviteByEmail(e):null;const reasons=[];
   const hasId=!!(norm(r.Nom)||norm(r.Prenom));
   if(inv){
@@ -622,7 +624,7 @@ function applyActions(r,inv,extra,o){
 async function syncReponses(){
   const todo=S.rep.filter(r=>repState(r).k==='val').sort((a,b)=>a.id-b.id);
   const acts=[];let n=0;
-  for(const r of todo){const c=checkResponse(r);if(!c.auto)continue;acts.push(...applyActions(r,c.inv));n++;}
+  for(const r of todo){const c=checkResponse(r);if(!c.auto)continue;if(c.grp&&!c.inv){if(!normPres(r.Presence))continue;if(acts.length){await act(acts.splice(0));}if(await grpCreate(r))n++;continue;}acts.push(...applyActions(r,c.inv));n++;}
   if(acts.length)await act(acts);
   return n;
 }
@@ -1462,7 +1464,7 @@ function openDups(){
 }
 /* Validation d'une réponse par l'administrateur */
 function saveValState(){const v=UI.val;if(!v)return;const c=$('#vcat'),p=$('#vpres');if(c)v.cat=c.value;if(p)v.pres=p.value;const mm=document.querySelector('#modal input[name=vmail]:checked');if(mm)v.mail=mm.value;const lb=$('#vlab');if(lb)v.lab=lb.value;const fn=$('#vfn');if(fn)v.fn=fn.checked;}
-function openValidate(rid){const r=S.rep.find(x=>x.id===rid);if(!r)return;const c=checkResponse(r);UI.val={rid,cand:c.inv?c.inv.id:0,cat:undefined,pres:''};renderValidate();}
+async function openValidate(rid){await grpEnsureCat();const r=S.rep.find(x=>x.id===rid);if(!r)return;const c=checkResponse(r);UI.val={rid,cand:c.inv?c.inv.id:0,cat:(!c.inv&&c.grp)?grpNom():undefined,pres:''};renderValidate();}
 function renderValidate(){
   const v=UI.val,r=S.rep.find(x=>x.id===v.rid);if(!r){closeModal();return;}
   const cand=v.cand?S.inv.find(i=>i.id===v.cand):null,c=checkResponse(r),declared=s_(r.Categorie);
@@ -1578,7 +1580,7 @@ document.addEventListener('change',async ev=>{
     else if(t.id==='incAll'){UI.incAll=t.checked;render();}
     else if(t.dataset.smode){await saveCampReg(curCamp(),'modeEnvoi',t.dataset.smode);render();}
     else if(t.dataset.arr){await updInv(+t.dataset.arr,{Arrive:t.checked});rJourJ($('#wbody'));}
-    else if(t.dataset.par){await setPar(t.dataset.par,t.value.trim());if(t.dataset.par==='titre')render();}
+    else if(t.dataset.par){await setPar(t.dataset.par,t.value.trim());if(t.dataset.par==='titre'||t.dataset.par==='grpOn')render();}
     else if(t.dataset.pub){const c=S.cat.find(x=>x.id===+t.dataset.pub);c.PubForm=t.checked;await act([['UpdateRecord','Categories',c.id,{PubForm:t.checked}]]);await syncFormChoices();toast('Liste du formulaire mise à jour');}
     else if(t.dataset.catname){
       const c=S.cat.find(x=>x.id===+t.dataset.catname),nv=t.value.trim();if(!nv||nv===c.Nom)return;
@@ -2102,9 +2104,9 @@ async function doMigration(){
 
 /* ===================== Personnalités : la base unique (v2) ===================== */
 UI.pnet=0;UI.pbase=false;UI.pcat='';UI.pq='';UI.pchk=new Set();UI.pcur=0;UI.pothers=false;UI.pnews=false;
-const PFIELDS=[['Civilite','Civilité','civs'],['Prenom','Prénom'],['Nom','Nom'],['Fonction1','Fonction'],['Fonction2','Fonction (suite)'],['Fonction3','Fonction (3)'],['Categorie','Catégorie','cats'],['Email','E-mail (plusieurs : séparés par ;)'],['EmailsPro','Dont adresses professionnelles (copiez-les ici)'],['Telephone','Téléphone'],['Adresse1','Adresse'],['Adresse2','Adresse (suite)'],['CP','Code postal'],['Ville','Ville'],['NotesProtocole','Notes de protocole']];
+const PFIELDS=[['Civilite','Civilité','civs'],['Prenom','Prénom'],['Nom','Nom'],['Fonction1','Fonction'],['Fonction2','Fonction (suite)'],['Fonction3','Fonction (3)'],['Categorie','Catégorie','cats'],['Email','E-mail (plusieurs : séparés par ;)'],['EmailsPro','Dont adresses professionnelles (copiez-les ici)'],['ListeEffectif','Liste de diffusion : effectif approximatif (à remplir seulement si cette fiche est une liste de diffusion)'],['ListeDomaines','Liste de diffusion : domaine(s) d’adresse attendu(s), ex. interieur.gouv.fr'],['Telephone','Téléphone'],['Adresse1','Adresse'],['Adresse2','Adresse (suite)'],['CP','Code postal'],['Ville','Ville'],['NotesProtocole','Notes de protocole']];
 function myNets(){const n=profNow().nom;return S.nets.filter(r=>UI.pothers||s_(r.Proprietaire)===n).sort((a,b)=>s_(a.Nom).localeCompare(s_(b.Nom),'fr'));}
-function netIds(rid){const r=S.nets.find(x=>x.id===rid);const set=new Set(S.app.filter(a=>a.Reseau===rid).map(a=>a.Personne));if(r){const cats=new Set(jl(r.Categories));if(cats.size)S.pers.forEach(p=>{if(cats.has(s_(p.Categorie)))set.add(p.id);});jl(r.Exclus).forEach(id=>set.delete(id));}return set;}
+function netIds(rid,seen){seen=seen||new Set();if(seen.has(rid))return new Set();seen.add(rid);const r=S.nets.find(x=>x.id===rid);const set=new Set(S.app.filter(a=>a.Reseau===rid).map(a=>a.Personne));if(r){const cats=new Set(jl(r.Categories));if(cats.size)S.pers.forEach(p=>{if(cats.has(s_(p.Categorie)))set.add(p.id);});jl(r.Inclus).forEach(k=>netIds(k,seen).forEach(p=>set.add(p)));jl(r.Exclus).forEach(id=>set.delete(id));}return set;}
 function netNews(r){if(!r||!(+r.VuJusqua>0))return [];const ids=netIds(r.id);return S.pers.filter(p=>p.id>+r.VuJusqua&&!ids.has(p.id));}
 function partsMap(){const m=new Map();S.invAll.forEach(r=>{if(r.Personne){const L=m.get(r.Personne)||[];L.push(campOf(r));m.set(r.Personne,L);}});return m;}
 function persCats(){const m=new Map();S.pers.forEach(p=>{const c=s_(p.Categorie);m.set(c,(m.get(c)||0)+1);});const out=[];S.cat.forEach(c=>{if(m.has(c.Nom)){out.push({n:c.Nom,k:m.get(c.Nom)});m.delete(c.Nom);}});[...m.keys()].sort().forEach(k=>out.push({n:k,k:m.get(k)}));return out;}
@@ -2293,7 +2295,7 @@ function campHead(){
   const c=curCamp(),reg=c.Defaut?P():Object.assign({},DEF,campReg(c)),cs=cstepOf(UI.step);
   const pend=pendingReps().length;
   const steps=CSTEPS.filter(([k])=>k!=='formulaire'||hasForm(c)).map(([k,l])=>'<div class="'+(cs===k?'on':'')+(k==='cfg'?' gear':'')+'" data-step="'+(k==='envoi'?'inviter':k)+'">'+l+(k==='reponses'&&pend?' <b class="dot">'+pend+'</b>':'')+'</div>').join('');
-  return '<div class="crumb">Gestion des campagnes › '+esc(c.Nom)+'</div><h1 class="ph">'+esc(c.Nom)+'</h1><p class="lead">'+[reg.dateCeremonie,reg.lieu].filter(Boolean).map(esc).join(' · ')+'</p><div class="steps">'+steps+'</div>'+(UI.step==='liste'?whoPanel(c):'');
+  return '<div class="crumb">Gestion des campagnes › '+esc(c.Nom)+'</div><h1 class="ph">'+esc(c.Nom)+'</h1><p class="lead">'+[reg.dateCeremonie,reg.lieu].filter(Boolean).map(esc).join(' · ')+'</p><div class="steps">'+steps+'</div>'+(UI.step!=='cfg'?grpBanner():'')+(UI.step==='liste'?whoPanel(c):'');
 }
 function render(){
   if(!UI.step)UI.step='home';
@@ -2348,7 +2350,11 @@ const sendEmails=i=>{const all=emails(i.Email);if(!all.length)return [];const m=
   if(m==='pro'){const pro=emails(i.EmailsPro).filter(e=>all.includes(e));if(pro.length)return [pro[0]];}return [all[0]];};
 async function reloadAll(){await loadAll();await ensureCategories();const ch=await syncCampaigns();if(ch)await loadAll();}
 async function persReload(){await reloadAll();}
-function netUsedBy(rid){const r=S.nets.find(x=>x.id===rid);return S.camps.filter(c=>c.Statut!=='Archivée'&&(jl(c.ReseauxIds).includes(rid)));}
+function netParents(rid){return S.nets.filter(n=>jl(n.Inclus).includes(rid));}
+function netFamily(rid,seen){seen=seen||new Set();if(seen.has(rid))return seen;seen.add(rid);netParents(rid).forEach(p=>netFamily(p.id,seen));return seen;}
+function netUsedBy(rid){const fam=netFamily(rid);return S.camps.filter(c=>c.Statut!=='Archivée'&&jl(c.ReseauxIds).some(x=>fam.has(x)));}
+function netWouldLoop(rid,cand){return cand===rid||netFamily(rid).has(cand);}
+function netListes(rid){return [...netIds(rid)].map(pById).filter(p=>p&&isList(p));}
 function catUsedBy(name){return S.nets.filter(n=>jl(n.Categories).includes(name));}
 async function renameCatRefs(oldN,newN){
   const acts=[];
@@ -2378,7 +2384,7 @@ function openCatName(title,val,act,id){modal('<h2>'+title+'</h2><div class="fiel
 async function afterCatChange(msg){await reloadAll();try{await syncFormChoices();}catch(e){}closeModal();render();if(msg)toast(msg);}
 
 /* ---------- Réseaux ---------- */
-function netDesc(r){const c=jl(r.Categories),man=S.app.filter(a=>a.Reseau===r.id).length;return c.map(x=>'<span class="b3 cat">'+esc(x)+'</span>').join(' ')+(man?' <span class="muted small">+ '+man+' personne(s)</span>':'')+(!c.length&&!man?'<span class="muted small">vide</span>':'');}
+function netDesc(r){const c=jl(r.Categories),man=S.app.filter(a=>a.Reseau===r.id).length;const inc=jl(r.Inclus).map(k=>S.nets.find(x=>x.id===k)).filter(Boolean);return inc.map(x=>'<span class="b3 bl">⊃ '+esc(x.Nom)+'</span>').join(' ')+' '+c.map(x=>'<span class="b3 cat">'+esc(x)+'</span>').join(' ')+(man?' <span class="muted small">+ '+man+' personne(s)</span>':'')+(!c.length&&!man&&!inc.length?'<span class="muted small">vide</span>':'');}
 function rBNet(m){
   const L=myNets();
   m.innerHTML='<div class="crumb">Gestion de la base › Réseaux</div><h1 class="ph">Réseaux</h1><p class="lead">Un réseau = des catégories entières + des personnes ajoutées à la main. Les campagnes qui l’utilisent se mettent à jour automatiquement.</p>'+
@@ -2390,7 +2396,7 @@ function rBComp(m){
   const r=S.nets.find(x=>x.id===UI.rid);if(!r){UI.step='bnet';return rBNet(m);}
   const cats=new Set(jl(r.Categories)),excl=new Set(jl(r.Exclus)),ids=netIds(r.id),used=netUsedBy(r.id);
   const manual=S.app.filter(a=>a.Reseau===r.id).map(a=>pById(a.Personne)).filter(Boolean);
-  const allCats=S.cat.map(c=>c.Nom);
+  const allCats=S.cat.map(c=>c.Nom).filter(n=>n!==r.Nom);
   const exl=[...excl].map(pById).filter(Boolean);
   const list=UI.rlist?[...ids].map(pById).filter(Boolean).sort((a,b)=>s_(a.Nom).localeCompare(s_(b.Nom),'fr')):[];
   m.innerHTML='<div class="crumb">Gestion de la base › Réseaux › '+esc(r.Nom)+'</div><h1 class="ph">'+esc(r.Nom)+'</h1><p class="lead">'+ids.size+' personne(s)'+(used.length?' · utilisé par '+used.length+' campagne(s) qui se mettent à jour automatiquement':'')+'</p>'+
@@ -2400,6 +2406,9 @@ function rBComp(m){
    '<div class="card3 top3"><h3>② Personnes ajoutées à la main</h3><p class="small muted">En plus des catégories.</p>'+
    (manual.length?'<div class="chklist" style="max-height:200px">'+manual.map(p=>'<div class="rowx"><span>'+esc(dispName(p))+' <span class="muted small">· '+esc(p.Categorie)+'</span></span><a class="lnk red3" data-v3="netrmman" data-id="'+p.id+'">retirer</a></div>').join('')+'</div>':'<p class="muted small">Aucune.</p>')+
    '<div class="row"><button class="b sm" data-v3="netfill2" data-id="'+r.id+'">＋ Ajouter des personnes…</button></div></div></div>'+
+   '<div class="card3 top3" style="margin-top:14px"><h3>③ Réseaux inclus <span class="muted small">(un réseau dans un réseau)</span></h3><p class="small muted">Tous les membres de ces réseaux entrent aussi dans celui-ci, y compris les listes de diffusion qu’ils contiennent.</p>'+
+   (S.nets.filter(x=>x.id!==r.id).length?'<div class="chklist" style="max-height:170px">'+S.nets.filter(x=>x.id!==r.id).map(x=>{const on=jl(r.Inclus).includes(x.id),bad=!on&&netWouldLoop(r.id,x.id);return '<label'+(bad?' style="opacity:.5" title="Impossible : ce réseau inclut déjà celui-ci"':'')+'><input type="checkbox" data-v3="netinc2" data-id="'+x.id+'"'+(on?' checked':'')+(bad?' disabled':'')+'> '+(on?'<b>'+esc(x.Nom)+'</b>':esc(x.Nom))+' <span class="muted small">· '+netIds(x.id).size+' pers.</span></label>';}).join('')+'</div>':'<p class="muted small">Aucun autre réseau.</p>')+'</div>'+
+   (netListes(r.id).length?'<div class="okbox3"><b>Liste(s) de diffusion dans ce réseau :</b> '+netListes(r.id).map(p=>esc(p.Nom)+' (~'+(+p.ListeEffectif||0)+')').join(', ')+'. Les réponses des agents sont comptées pour l’ensemble du réseau.</div>':'')+
    '<div class="card3 top3" style="margin-top:14px"><h3>Résultat : '+ids.size+' personne(s)</h3><div class="row" style="margin:6px 0"><button class="b sm sec" data-v3="netlist">'+(UI.rlist?'Masquer la liste':'Voir la liste')+'</button></div>'+
    (exl.length?'<p class="small">Exclues de ce réseau (restent dans la base) : '+exl.map(p=>esc(dispName(p))+' <a class="lnk" data-v3="netinc" data-id="'+p.id+'">réintégrer</a>').join(' · ')+'</p>':'')+
    (UI.rlist?'<div class="chklist" style="max-height:300px">'+list.map(p=>'<div class="rowx"><span>'+esc(dispName(p))+' <span class="muted small">· '+esc(fonctions(p))+' · '+esc(p.Categorie)+'</span></span><a class="lnk red3" data-v3="netexcl" data-id="'+p.id+'">exclure</a></div>').join('')+'</div>':'')+'</div>'+
@@ -2547,6 +2556,7 @@ function rCfg3(m){
   [...m.querySelectorAll('.panel')].forEach(pn=>{const t=(pn.querySelector('h2')||{}).textContent||'';if(t==='Catégories')pn.innerHTML='<h2>Catégories</h2><p class="small muted">Les catégories se gèrent maintenant dans <b>Gestion de la base › Catégories</b>. <button class="b sm sec" data-step="bcat">Ouvrir</button></p>';});
   const p=P(),c=curCamp();
   const sel=(k,opts)=>'<select data-par="'+k+'">'+opts.map(([v,l])=>'<option value="'+v+'"'+((p[k]||opts[0][0])===v?' selected':'')+'>'+l+'</option>').join('')+'</select>';
+  grpCfgPanel(m);
   m.insertAdjacentHTML('beforeend','<div class="panel"><h2>Adresse d’envoi</h2><p class="small muted">Quand une personne a plusieurs adresses e-mail, à laquelle écrire dans cette campagne ? Ce choix ne change rien dans la base.</p><div class="field">'+
    sel('adrMode',[['principale','Adresse principale de chaque fiche (la première)'],['pro','Adresse professionnelle quand elle existe, sinon la principale'],['toutes','Toutes les adresses de la fiche']])+'</div></div>'+
    '<div class="panel"><h2>Fin de campagne</h2><p class="small muted">Les réponses et l’historique des envois sont conservés.</p><div class="row"><button class="b sec" data-ca="dup" data-id="'+c.id+'">Dupliquer pour l’an prochain…</button>'+(c.Defaut?'':'<button class="b sec" data-ca="archive" data-id="'+c.id+'">Archiver</button>')+'</div></div>');
@@ -2591,6 +2601,7 @@ document.addEventListener('click',async ev=>{
     if(a==='netnew2ok'){const nom=s_($('#nn').value).trim();if(!nom){toast('Donnez un nom au réseau.',true);return;}if(S.nets.some(r=>norm(r.Nom)===norm(nom))){toast('Un réseau porte déjà ce nom.',true);return;}
       const rid=await createNet(nom,[],{Categories:'[]',Exclus:'[]'});closeModal();await reloadAll();UI.rid=rid;UI.step='bcomp';render();toast('Réseau créé : composez-le ci-dessous');return;}
     if(a==='netopen'){UI.rid=id;UI.rlist=false;UI.step='bcomp';render();return;}
+    if(a==='netinc2'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Inclus)),k=+t.dataset.id;t.checked?L.add(k):L.delete(k);await saveNetRule(r,{Inclus:JSON.stringify([...L])});return;}
     if(a==='netcat'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Categories));t.checked?L.add(t.dataset.cat):L.delete(t.dataset.cat);await saveNetRule(r,{Categories:JSON.stringify([...L])});return;}
     if(a==='netrmman'){const rows=S.app.filter(x=>x.Reseau===UI.rid&&x.Personne===id).map(x=>x.id);if(rows.length)await grist.docApi.applyUserActions([['BulkRemoveRecord','Appartenances',rows]]);await reloadAll();render();return;}
     if(a==='netexcl'||a==='netinc'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Exclus));a==='netexcl'?L.add(id):L.delete(id);await saveNetRule(r,{Exclus:JSON.stringify([...L])});return;}
@@ -2609,7 +2620,7 @@ document.addEventListener('click',async ev=>{
     if(a==='netdel2'){const r=S.nets.find(x=>x.id===id),u=netUsedBy(id);
       if(u.length){modal('<h2>Suppression impossible</h2><p>Le réseau « '+esc(r.Nom)+' » est utilisé par : <b>'+u.map(c=>esc(c.Nom)).join(', ')+'</b>. Retirez-le d’abord de ces campagnes.</p><div class="row"><button class="b" data-act="close">Compris</button></div>');return;}
       modal('<h2>Supprimer le réseau « '+esc(r.Nom)+' » ?</h2><p>Les personnes restent dans la base.</p><div class="row"><button class="b red" data-v3="netdel2ok" data-id="'+id+'">Supprimer</button><button class="b sec" data-act="close">Annuler</button></div>');return;}
-    if(a==='netdel2ok'){const acts=[],ap=S.app.filter(x=>x.Reseau===id).map(x=>x.id),ce=S.cenv.filter(x=>x.Reseau===id).map(x=>x.id);if(ap.length)acts.push(['BulkRemoveRecord','Appartenances',ap]);if(ce.length)acts.push(['BulkRemoveRecord','EnvoisCartes',ce]);acts.push(['RemoveRecord','Reseaux',id]);
+    if(a==='netdel2ok'){const acts=[],ap=S.app.filter(x=>x.Reseau===id).map(x=>x.id),ce=S.cenv.filter(x=>x.Reseau===id).map(x=>x.id);if(ap.length)acts.push(['BulkRemoveRecord','Appartenances',ap]);if(ce.length)acts.push(['BulkRemoveRecord','EnvoisCartes',ce]);S.nets.forEach(n=>{const L=jl(n.Inclus);if(L.includes(id))acts.push(['UpdateRecord','Reseaux',n.id,{Inclus:JSON.stringify(L.filter(x=>x!==id))}]);});acts.push(['RemoveRecord','Reseaux',id]);
       await grist.docApi.applyUserActions(acts);closeModal();UI.step='bnet';await reloadAll();render();toast('Réseau supprimé');return;}
     if(a==='pmerge'){const keep=+t.dataset.keep,drops=t.dataset.drop.split(',').map(Number);await mergePersons(keep,drops);await reloadAll();render();toast('Fiches fusionnées');return;}
     /* Excel */
@@ -2630,6 +2641,70 @@ document.addEventListener('click',async ev=>{
     if(a==='newsok'){delete UI.syncNews[id];render();return;}
   }catch(e){console.error(e);toast('Erreur : '+(e.message||e),true);}
 });
+/* ======================= Liste de diffusion (réponses d'agents) ======================= */
+CAMP_KEYS.add('grpOn');CAMP_KEYS.add('grpNom');CAMP_KEYS.add('grpEffectif');CAMP_KEYS.add('grpDomaines');
+const isList=i=>+s_(i.ListeEffectif).replace(/\D/g,'')>0;
+function grpLists(){return S.inv.filter(isList);}
+const grpManual=()=>P().grpOn==='1';
+const grpOn=()=>grpLists().length>0||grpManual();
+function grpNetNames(){const L=new Set(grpLists().map(i=>i.Personne||i.id));const ids=jl((curCamp()||{}).ReseauxIds);const out=[];ids.forEach(k=>{const r=S.nets.find(x=>x.id===k);if(r&&[...netIds(k)].some(p=>L.has(p)))out.push(r.Nom);});return out;}
+function grpNom(){const L=grpLists();if(!L.length)return s_(P().grpNom).trim()||'Personnels ATE 04';const nn=grpNetNames();return nn.length?nn[0]:s_(L[0].Nom).trim();}
+const isGrp=i=>isList(i)||(grpManual()&&norm(i.Nom)===norm(s_(P().grpNom).trim()||'Personnels ATE 04')&&!s_(i.Prenom).trim());
+const isGrpMember=i=>s_(i.Source).includes('Liste de diffusion')&&!isGrp(i);
+function grpDoms(){const t=grpLists().map(i=>s_(i.ListeDomaines)).concat([s_(P().grpDomaines)]).join(',');return [...new Set(t.split(/[,;\s]+/).map(x=>x.trim().toLowerCase().replace(/^@/,'')).filter(Boolean))];}
+function grpEff(){return grpLists().reduce((n,i)=>n+(+s_(i.ListeEffectif).replace(/\D/g,'')||0),0)+(+P().grpEffectif||0);}
+function grpCheck(r){
+  if(!grpOn())return null;
+  const e=emailKey(r);const inv=e?findInviteByEmail(e):null;
+  if(inv&&!isGrp(inv))return null;           // personne déjà connue : circuit habituel
+  const reasons=[];
+  if(!e)reasons.push('Adresse e-mail absente ou invalide');
+  else{const d=grpDoms();if(d.length&&!d.some(x=>e.endsWith('@'+x)||e.endsWith('.'+x)))reasons.push('Adresse hors du domaine attendu ('+d.join(', ')+')');}
+  const hasId=!!(norm(r.Nom)||norm(r.Prenom));
+  if(!hasId)reasons.push('Nom et prénom absents');
+  else{const m=S.inv.find(i=>isGrpMember(i)&&nameMatch(r,i));if(m)reasons.push('Même nom qu’un agent déjà inscrit ('+fullName(m)+') avec une autre adresse : doublon probable');}
+  return {inv:null,reasons,auto:reasons.length===0,grp:true};
+}
+function grpFields(r,cat){return Object.assign({Categorie:cat||grpNom(),Prenom:s_(r.Prenom),Nom:s_(r.Nom),Fonction1:s_(r.Fonction),Email:emailKey(r)||s_(r.Email).trim(),Source:'Liste de diffusion',Remarques:'Inscrit via le formulaire ('+grpNom()+')'},respFields(r));}
+async function grpEnsureCat(){
+  if(!grpOn()||S.cat.some(c=>c.Nom===grpNom()))return;
+  const o=S.cat.reduce((m,c)=>Math.max(m,c.Ordre||0),0)+1;
+  await grist.docApi.applyUserActions([['AddRecord','Categories',null,{Nom:grpNom(),Ordre:o,PubForm:false}]]);
+  S.cat=(await fetchRows('Categories')).sort((x,y)=>(x.Ordre||0)-(y.Ordre||0)||x.id-y.id);
+}
+async function grpCreate(r,cat){
+  await grpEnsureCat();
+  const f=grpFields(r,cat);
+  const res=await act([['AddRecord','Invites',null,f]]);const id=res&&res.retValues&&res.retValues[0];
+  if(id){await act([['UpdateRecord',repTable(),r.id,{Traitee:true,Invite:id}]]);r.Traitee=true;r.Invite=id;
+    const row=Object.assign({id,Campagne:curId()},f);S.inv.push(row);S.invAll.push(row);}
+  return id;
+}
+function grpStats(){
+  const m=S.inv.filter(isGrpMember);let pres=0,pers=0,exc=0;
+  m.forEach(i=>{const st=status(i);if(st==='present'){pres++;pers+=persons(i);}if(st==='represente'){pres++;pers+=1;}if(st==='excuse')exc++;});
+  const eff=grpEff();
+  return {n:m.length,pres,pers,exc,eff,rows:m};
+}
+function grpBanner(){
+  if(!grpOn())return '';
+  const g=grpStats(),fiche=S.inv.find(isGrp);const nn=grpNetNames(),lst=grpLists();
+  const pend=pendingReps().length;
+  return '<div class="card3 top3" style="max-width:1180px;margin:0 0 16px"><div class="sub3">LISTE(S) DE DIFFUSION'+(lst.length?' · '+lst.map(i=>esc(i.Nom)).join(', '):'')+'</div><h3>'+esc(nn.length?nn.join(' + '):grpNom())+'</h3>'+
+   '<div class="big3"><b>'+g.n+'</b> réponse(s)'+(g.eff?' sur ~'+g.eff+' agents ('+Math.round(100*g.n/g.eff)+' %)':'')+'</div>'+
+   '<div><span class="b3 g">'+g.pres+' présent(s)'+(g.pers!==g.pres?' · '+g.pers+' personnes avec accompagnants':'')+'</span> <span class="b3 n">'+g.exc+' excusé(s)</span>'+(pend?' <span class="b3 o">'+pend+' à vérifier</span>':'')+'</div>'+
+   (fiche?'':'<p class="small red3" style="margin:8px 0 0">Aucune fiche « '+esc(grpNom())+' » dans cette campagne : ajoutez-la aux invités.</p>')+
+   '<p class="small muted" style="margin:8px 0 0">Les agents sont acceptés automatiquement. Seuls les doublons et les adresses hors domaine sont à vérifier. Dépassement du nombre de places : jamais un motif de refus. Pour la relance, écrivez « si vous avez déjà répondu, ignorez ce message ».</p></div>';
+}
+function grpCfgPanel(m){
+  const p=P(),L=grpLists();
+  const sel='<select data-par="grpOn"><option value=""'+(p.grpOn==='1'?'':' selected')+'>Non</option><option value="1"'+(p.grpOn==='1'?' selected':'')+'>Oui</option></select>';
+  m.insertAdjacentHTML('beforeend','<div class="panel"><h2>Liste(s) de diffusion</h2>'+
+   (L.length?'<p>Détection automatique : <b>'+L.map(i=>esc(i.Nom)+' (~'+(+s_(i.ListeEffectif).replace(/\D/g,'')||0)+')').join(', ')+'</b>. Les agents qui répondent sont acceptés sans validation ; effectif et domaine d’adresse se règlent sur la fiche de la liste, dans la base.</p>'
+   :'<p class="small muted">Aucune liste de diffusion dans cette campagne. Pour en ajouter une : dans la base, remplissez « effectif » sur la fiche de la liste, puis mettez-la dans un réseau ou une catégorie de la campagne.</p>')+
+   '<details'+(p.grpOn==='1'?' open':'')+'><summary class="small muted">Mode manuel (sans fiche marquée)</summary><div class="field"><label>Activer</label>'+sel+'</div>'+
+   (p.grpOn==='1'?'<div class="field"><label>Nom de la fiche de la liste</label><input data-par="grpNom" value="'+esc(p.grpNom)+'" placeholder="Personnels ATE 04"></div><div class="field"><label>Effectif approximatif</label><input data-par="grpEffectif" value="'+esc(p.grpEffectif)+'" style="max-width:140px"></div><div class="field"><label>Domaine(s) d’adresse attendu(s)</label><input data-par="grpDomaines" value="'+esc(p.grpDomaines)+'" placeholder="interieur.gouv.fr"></div>':'')+'</details></div>');
+}
 
 
 function catsField(){return '<div class="field"><label>Inviter aussi des catégories entières (facultatif)</label><div style="max-height:120px;overflow:auto;border:1px solid #ddd;padding:6px">'+S.cat.map(c=>'<label style="display:flex;gap:8px;padding:2px 0"><input type="checkbox" data-ccats="'+esc(c.Nom)+'"><span>'+esc(c.Nom)+' <span class="muted small">('+catCount(c.Nom)+')</span></span></label>').join('')+'</div></div><div class="field"><label>Type de campagne</label><select id="ctype"><option value="Invitation">Invitation avec formulaire de réponse</option><option value="Information">Information simple (sans réponse attendue)</option></select></div>';}
