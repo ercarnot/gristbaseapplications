@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Test journal de dossier</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+body{font:14px system-ui,sans-serif;margin:12px;color:#1c2540}
+h2{font-size:15px;margin:14px 0 6px}
+#drop{border:2px dashed #2f5fd6;border-radius:8px;padding:26px;text-align:center;background:#f3f6fd}
+#drop.on{background:#dfe8ff}
+pre{background:#f6f6f8;padding:8px;border-radius:6px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;font-size:12px}
+.ok{color:#177a3c;font-weight:600}.ko{color:#b3261e;font-weight:600}
+button{padding:6px 12px;border-radius:6px;border:1px solid #2f5fd6;background:#2f5fd6;color:#fff;cursor:pointer}
+</style></head><body>
+<h1 style="font-size:17px">Test 1 + 2 : mails Thunderbird et pièces jointes Grist</h1>
+
+<h2>Test 1 — Glisse ici un mail depuis Thunderbird (reçu, puis un mail du dossier Envoyés)</h2>
+<div id="drop">Dépose un ou plusieurs mails ici<br><small>(ou un PDF / un fichier quelconque pour le test 2)</small></div>
+<div id="res1"></div>
+
+<h2>Test 2 — Envoi d'un fichier dans Grist</h2>
+<div id="res2" class="ko">En attente d'un fichier…</div>
+<div id="liste"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let G=null;
+grist.ready({requiredAccess:'full'});
+
+function entetes(txt){
+  const tete=txt.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g,' ');
+  const g=n=>{const m=tete.match(new RegExp('^'+n+':\\s*(.*)$','mi'));return m?m[1]:'(absent)'};
+  return ['Date','From','To','Subject','Message-ID'].map(n=>n+' : '+g(n)).join('\n');
+}
+async function lire(f){
+  const t=await f.text();
+  const pj=(t.match(/Content-Disposition:\s*attachment/gi)||[]).length;
+  return {t,pj};
+}
+async function jeton(){
+  if(G) return G;
+  G=await grist.docApi.getAccessToken({readOnly:false});
+  return G;
+}
+async function envoyer(f){
+  const r2=$('res2');
+  try{
+    r2.className='';r2.textContent='Envoi de '+f.name+'…';
+    const a=await jeton();
+    const fd=new FormData();fd.append('upload',f,f.name);
+    const rep=await fetch(a.baseUrl+'/attachments?auth='+a.token,{method:'POST',body:fd});
+    if(!rep.ok) throw new Error('HTTP '+rep.status+' '+(await rep.text()).slice(0,200));
+    const ids=await rep.json();
+    // rattacher à une ligne d'une table de test, sinon Grist nettoie la pièce jointe
+    const tables=await grist.docApi.listTables();
+    if(!tables.includes('TestPJ')){
+      await grist.docApi.applyUserActions([['AddTable','TestPJ',[{id:'Nom',type:'Text'},{id:'Fichier',type:'Attachments'}]]]);
+    }
+    await grist.docApi.applyUserActions([['AddRecord','TestPJ',null,{Nom:f.name,Fichier:['L',...ids]}]]);
+    r2.className='ok';r2.textContent='✔ '+f.name+' ('+f.size+' octets) enregistré dans Grist, pièce jointe n°'+ids.join(',');
+    afficher();
+  }catch(e){r2.className='ko';r2.textContent='✘ '+e.message;}
+}
+async function afficher(){
+  const a=await jeton();
+  const t=await grist.docApi.fetchTable('TestPJ');
+  let h='<h2>Fichiers retrouvés dans Grist (clique pour rouvrir)</h2>';
+  t.id.forEach((id,i)=>{
+    (t.Fichier[i]||[]).slice(1).forEach(aid=>{
+      h+=`<div>📎 <a href="${a.baseUrl}/attachments/${aid}/download?auth=${a.token}" target="_blank">${t.Nom[i]}</a></div>`;
+    });
+  });
+  $('liste').innerHTML=h;
+}
+const d=$('drop');
+['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('on')}));
+['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('on')}));
+d.addEventListener('drop',async ev=>{
+  const dt=ev.dataTransfer;
+  let h='<p><b>Types fournis par le glisser-déposer :</b> '+[...dt.types].join(', ')+'<br><b>Nombre de fichiers :</b> '+dt.files.length+'</p>';
+  for(const f of dt.files){
+    const eml=/\.eml$/i.test(f.name)||f.type==='message/rfc822';
+    h+=`<p><b>${f.name}</b> — ${f.size} octets — type « ${f.type||'?'} » `;
+    if(eml){
+      const {t,pj}=await lire(f);
+      h+=`<span class="ok">✔ mail lisible</span>, ${pj} pièce(s) jointe(s) détectée(s)</p><pre>${entetes(t).replace(/</g,'&lt;')}</pre>`;
+    }else{
+      h+='(autre fichier)</p>';
+    }
+    if(!eml||confirm('Envoyer aussi « '+f.name+' » dans Grist (test 2) ?')) envoyer(f);
+  }
+  if(!dt.files.length){
+    h+='<span class="ko">✘ Aucun fichier fourni.</span> Contenu texte brut :<pre>'+(dt.getData('text/plain')||dt.getData('text/uri-list')||dt.getData('text/x-moz-url')||'(vide)').replace(/</g,'&lt;')+'</pre>';
+  }
+  $('res1').innerHTML=h;
+});
+</script></body></html>
