@@ -18,6 +18,7 @@ button{padding:6px 12px;border-radius:6px;border:1px solid #2f5fd6;background:#2
 
 <h2>Test 2 — Envoi d'un fichier dans Grist</h2>
 <div id="res2" class="ko">En attente d'un fichier…</div>
+<pre id="diag"></pre>
 <div id="liste"></div>
 
 <script>
@@ -46,6 +47,9 @@ async function envoyer(f){
     r2.className='';r2.textContent='Envoi de '+f.name+'…';
     const a=await jeton();
     const fd=new FormData();fd.append('upload',f,f.name);
+    let diag='Adresse API : '+a.baseUrl.replace(/\/\/([^/]+).*/,'//$1/…')+' | page : '+location.origin+'\n';
+    try{const g=await fetch(a.baseUrl+'/tables?auth='+a.token);diag+='Lecture (GET) : HTTP '+g.status+'\n';}catch(e){diag+='Lecture (GET) : ÉCHEC '+e.message+'\n';}
+    $('diag').textContent=diag;
     const rep=await fetch(a.baseUrl+'/attachments?auth='+a.token,{method:'POST',body:fd});
     if(!rep.ok) throw new Error('HTTP '+rep.status+' '+(await rep.text()).slice(0,200));
     const ids=await rep.json();
@@ -57,7 +61,7 @@ async function envoyer(f){
     await grist.docApi.applyUserActions([['AddRecord','TestPJ',null,{Nom:f.name,Fichier:['L',...ids]}]]);
     r2.className='ok';r2.textContent='✔ '+f.name+' ('+f.size+' octets) enregistré dans Grist, pièce jointe n°'+ids.join(',');
     afficher();
-  }catch(e){r2.className='ko';r2.textContent='✘ '+e.message;}
+  }catch(e){r2.className='ko';r2.textContent='✘ Envoi : '+e.message;}
 }
 async function afficher(){
   const a=await jeton();
