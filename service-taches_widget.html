@@ -229,7 +229,8 @@ const GristAPI = {
       Modeles:[
         {id:"Nom", fields:{label:"Nom", type:"Text"}},
         {id:"Description", fields:{label:"Description", type:"Text"}},
-        {id:"CategorieDefaut", fields:{label:"CategorieDefaut", type:"Text"}}
+        {id:"CategorieDefaut", fields:{label:"CategorieDefaut", type:"Text"}},
+        {id:"Modules", fields:{label:"Modules", type:"Text"}}
       ],
       Projets:[
         {id:"Nom", fields:{label:"Nom", type:"Text"}},
@@ -247,10 +248,12 @@ const GristAPI = {
         {id:"Media", fields:{label:"Media", type:"Text"}},
         {id:"DemandePresse", fields:{label:"DemandePresse", type:"Text"}},
         {id:"SignatureDemandeur", fields:{label:"SignatureDemandeur", type:"Text"}},
-        {id:"ReponsePresse", fields:{label:"ReponsePresse", type:"Text"}}
+        {id:"ReponsePresse", fields:{label:"ReponsePresse", type:"Text"}},
+        {id:"Modules", fields:{label:"Modules", type:"Text"}}
       ],
       Taches:[
         {id:"Titre", fields:{label:"Titre", type:"Text"}},
+        {id:"Module", fields:{label:"Module", type:"Text"}},
         {id:"Dossier", fields:{label:"Dossier", type:"Ref:Dossiers"}},
         {id:"Projet", fields:{label:"Projet", type:"Ref:Projets"}},
         {id:"Agent", fields:{label:"Agent", type:"Text"}},
@@ -755,6 +758,14 @@ function renderTaches(){
     });
   }
 
+  // Vue projet : regroupement par module quand le projet en compte au moins deux.
+  const grouper = !!projetFiltre && modulesDuProjet(list).length>=2;
+  if(grouper){
+    const rang = {}; list.forEach((t,i)=>{ const k=t.fields.Module||""; if(!(k in rang)) rang[k]=i; });
+    if("" in rang) rang[""] = 1e9;
+    list.sort((a,b)=>rang[a.fields.Module||""]-rang[b.fields.Module||""]);
+  }
+  const memeModule = (a,b)=>(a.fields.Module||"")===(b.fields.Module||"");
   const today = todayISO();
 
   view.innerHTML = `
@@ -804,10 +815,16 @@ function renderTaches(){
         ${list.map((t,i)=>{
           const ech = fromGristDate(t.fields.DateEcheance);
           const late = ech && ech<today && !["Terminé","Annulé"].includes(t.fields.Statut);
-          return `<tr class="${late?'overdue':''}">
+          const premier = i===0 || (grouper && !memeModule(list[i-1],t)), dernier = i===list.length-1 || (grouper && !memeModule(list[i+1],t));
+          let entete = "";
+          if(grouper && premier){
+            const g = list.filter(x=>memeModule(x,t));
+            entete = `<tr><td colspan="9" style="background:#eef2fd;font-weight:600;">${t.fields.Module ? esc(t.fields.Module) : "Autres tâches"} <span class="muted" style="font-weight:400;">— ${g.filter(x=>x.fields.Statut==="Terminé").length}/${g.length} terminées</span></td></tr>`;
+          }
+          return entete + `<tr class="${late?'overdue':''}">
             ${projetFiltre ? `<td style="white-space:nowrap;">
-              <button class="btn small ghost" style="padding:2px 6px;" ${i===0?'disabled':''} onclick="moveTacheOrdre(${t.id},'up')">↑</button>
-              <button class="btn small ghost" style="padding:2px 6px;" ${i===list.length-1?'disabled':''} onclick="moveTacheOrdre(${t.id},'down')">↓</button>
+              <button class="btn small ghost" style="padding:2px 6px;" ${premier?'disabled':''} onclick="moveTacheOrdre(${t.id},'up')">↑</button>
+              <button class="btn small ghost" style="padding:2px 6px;" ${dernier?'disabled':''} onclick="moveTacheOrdre(${t.id},'down')">↓</button>
             </td>` : ''}
             <td>${t.fields.Titre||""}</td>
             <td>${t.fields.Projet ? `<span class="muted">${projetNom(t.fields.Projet)}</span>` : "—"}</td>
@@ -845,11 +862,11 @@ async function moveTacheOrdre(id, direction){
   // Normaliser les valeurs d'Ordre (0,1,2...) au passage, pour les tâches qui n'en avaient pas encore
   list.forEach((t,i)=>{ t.fields.Ordre = i; });
 
-  const idx = list.findIndex(t=>t.id===id);
-  const swapIdx = direction==='up' ? idx-1 : idx+1;
-  if(idx<0 || swapIdx<0 || swapIdx>=list.length) return;
-
-  const a = list[idx], b = list[swapIdx];
+  const a = list.find(t=>t.id===id); if(!a) return;
+  const groupe = modulesDuProjet(list).length>=2 ? list.filter(t=>(t.fields.Module||"")===(a.fields.Module||"")) : list;
+  const gi = groupe.indexOf(a), gj = direction==='up' ? gi-1 : gi+1;
+  if(gj<0 || gj>=groupe.length) return;
+  const b = groupe[gj];
   const tmp = a.fields.Ordre; a.fields.Ordre = b.fields.Ordre; b.fields.Ordre = tmp;
 
   try{
@@ -941,6 +958,9 @@ function openTacheModal(id, defaultProjetId){
           <input type="text" id="mTags" value="${f.Tags||""}">
         </div>
       </div>
+      <label>Module (regroupement dans le projet)</label>
+      <input type="text" id="mModule" list="mModuleListe" value="${esc(f.Module||"")}" placeholder="laisser vide : « Autres tâches »">
+      <datalist id="mModuleListe">${[...new Set(STATE.taches.map(x=>x.fields.Module).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
       <label style="display:flex;align-items:center;gap:6px;margin-top:12px;"><input type="checkbox" id="mCalendrier" style="width:auto;" ${f.AfficherCalendrier?'checked':''}> 📅 Afficher au calendrier (incluse dans l'export .ics)</label>
 
       <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
@@ -980,6 +1000,8 @@ function openTacheModal(id, defaultProjetId){
       Tags: document.getElementById('mTags').value,
       AfficherCalendrier: document.getElementById('mCalendrier').checked
     };
+    const moduleSaisi = document.getElementById('mModule').value.trim();
+    if(moduleSaisi !== (f.Module||"")) fields.Module = moduleSaisi;
     try{
       if(t){
         if(fields.Statut==="Terminé" && f.Statut!=="Terminé") fields.DateCloture = toGristDate(todayISO());
@@ -1328,6 +1350,46 @@ function openDossierModal(id){
 /* =========================================================
    MODÈLES (modèles de projets récurrents)
 ========================================================= */
+/* Modules : un projet est construit à partir d'un ou plusieurs modèles ; chaque tâche garde le nom du module d'où elle vient. */
+let MODULES_OFF = false; // colonnes pas encore provisionnées
+function modulesParDefaut(id, vus){
+  vus = vus || new Set(); if(vus.has(id)) return []; vus.add(id);
+  const m = STATE.modeles.find(x=>x.id===id); if(!m) return [];
+  const inclus = String(m.fields.Modules||"").split(",").map(Number).filter(Boolean);
+  const out = (blueprintForModele(id).length || !inclus.length) ? [id] : [];
+  inclus.forEach(i=>modulesParDefaut(i, vus).forEach(x=>{ if(!out.includes(x)) out.push(x); }));
+  return out;
+}
+async function genererModules(projetId, ids, opt){
+  const exist = STATE.taches.filter(t=>t.fields.Projet===projetId);
+  let ordre = exist.length ? Math.max(...exist.map(t=>t.fields.Ordre??-1)) + 1 : 0, n = 0;
+  for(const mid of ids){
+    for(const b of blueprintForModele(mid)){
+      const fields = {Titre:b.fields.Titre, Projet:projetId, Agent:b.fields.Agent||opt.agent, Statut:"À faire", Priorite:b.fields.Priorite||"Normale",
+        DateEcheance: opt.refSec + (b.fields.OffsetJours||0)*86400, DateCreation: toGristDate(todayISO()), Ordre: ordre++};
+      if(!MODULES_OFF){
+        try{ await GristAPI.addRecord("Taches", {...fields, Module: modeleNom(mid)}); n++; continue; }
+        catch(e){ MODULES_OFF = true; }
+      }
+      await GristAPI.addRecord("Taches", fields); n++;
+    }
+  }
+  try{
+    const p = STATE.projets.find(x=>x.id===projetId);
+    const deja = String((p&&p.fields.Modules)||"").split(",").filter(Boolean).map(Number);
+    await GristAPI.updateRecord("Projets", projetId, {Modules: [...new Set([...deja, ...ids])].join(",")});
+  }catch(e){ MODULES_OFF = true; }
+  if(MODULES_OFF) toast("Tâches créées sans module : cliquez sur « Provisionner les tables Grist » pour activer les modules.", true);
+  return n;
+}
+function modulesDuProjet(taches){ return [...new Set(taches.map(t=>t.fields.Module).filter(Boolean))]; }
+function progressionModules(taches){
+  const mods = modulesDuProjet(taches); if(mods.length<2) return '';
+  return `<div class="muted" style="font-size:.78rem;margin-top:6px;">${mods.map(m=>{
+    const l = taches.filter(t=>t.fields.Module===m);
+    return `${esc(m)} ${l.filter(t=>t.fields.Statut==="Terminé").length}/${l.length}`; }).join(" · ")}</div>`;
+}
+
 function renderModeles(){
   const view = document.getElementById('view');
   view.innerHTML = `
@@ -1342,7 +1404,7 @@ function renderModeles(){
           const bp = blueprintForModele(m.id);
           return `<div style="padding:12px 0;border-bottom:1px solid var(--gris-bord);">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <div><strong>${m.fields.Nom}</strong> <span class="muted">— ${bp.length} tâche(s) type</span>
+              <div><strong>${m.fields.Nom}</strong> <span class="muted">— ${bp.length} tâche(s) type${String(m.fields.Modules||"").split(",").filter(Boolean).length ? ' · inclut : '+esc(String(m.fields.Modules).split(",").filter(Boolean).map(i=>modeleNom(Number(i))).join(", ")) : ''}</span>
                 ${m.fields.Description ? `<div class="muted" style="font-size:.82rem;margin-top:2px;">${m.fields.Description}</div>` : ''}
               </div>
               <div style="display:flex;gap:8px;">
@@ -1369,6 +1431,10 @@ function openModeleEditModal(id){
       <label>Description</label><textarea id="moDesc">${f.Description||""}</textarea>
       <label>Catégorie par défaut</label>
       <select id="moCategorie">${DOSSIER_CATEGORIES.map(c=>`<option ${f.CategorieDefaut===c?'selected':''}>${c}</option>`).join("")}</select>
+      ${STATE.modeles.filter(x=>!m || x.id!==m.id).length ? `<label>Modules inclus par défaut (modèle composé)</label>
+      <div id="moModules" style="max-height:140px;overflow:auto;border:1px solid var(--gris-bord);border-radius:6px;padding:4px 10px;">${STATE.modeles.filter(x=>!m || x.id!==m.id).map(x=>
+        `<label style="display:flex;gap:6px;margin:3px 0;"><input type="checkbox" class="moMod" style="width:auto;" value="${x.id}" ${String(f.Modules||"").split(",").includes(String(x.id))?'checked':''}> ${esc(x.fields.Nom)}</label>`).join("")}</div>
+      <p class="sub">Cochés, ces modèles seront proposés d'office à la création d'un projet de ce type (vous pourrez en retirer ou en ajouter).</p>` : ''}
       <div style="margin-top:16px;display:flex;gap:10px;">
         <button class="btn" id="moSave">Enregistrer</button>
         ${m ? '<button class="btn ghost" id="moDelete">Supprimer le modèle</button>' : ''}
@@ -1377,6 +1443,8 @@ function openModeleEditModal(id){
   document.body.appendChild(bg);
   document.getElementById('moSave').onclick = async ()=>{
     const fields = { Nom: document.getElementById('moNom').value, Description: document.getElementById('moDesc').value, CategorieDefaut: document.getElementById('moCategorie').value };
+    const inclus = [...document.querySelectorAll('.moMod:checked')].map(i=>i.value).join(",");
+    if(inclus || (m && m.fields.Modules)) fields.Modules = inclus;
     try{
       let newId = m ? m.id : null;
       if(m) await GristAPI.updateRecord("Modeles", m.id, fields);
@@ -1524,6 +1592,7 @@ function renderProjets(){
             <div class="lbl">${termine}/${taches.length} terminées</div>
             <div class="bar-track"><div class="bar-fill" style="width:${taches.length?termine/taches.length*100:0}%; background:var(--ok)"></div></div>
           </div>
+          ${progressionModules(taches)}
         </div>
       `).join("")}
   `;
@@ -1698,20 +1767,7 @@ function renderMailProjet(){
         DateReference: toGristDate(dateRef), Agent: agent, Statut: "Actif", Bilan: bilan, ...pressFields
       });
       let nbTaches = 0;
-      if(modeleId){
-        const bp = blueprintForModele(modeleId);
-        const refSec = toGristDate(dateRef);
-        let ordreCpt = 0;
-        for(const b of bp){
-          await GristAPI.addRecord("Taches", {
-            Titre: b.fields.Titre, Projet: projetId, Agent: b.fields.Agent || agent,
-            Statut: "À faire", Priorite: b.fields.Priorite || "Normale",
-            DateEcheance: refSec + (b.fields.OffsetJours||0)*86400,
-            DateCreation: toGristDate(todayISO()), Ordre: ordreCpt++
-          });
-          nbTaches++;
-        }
-      }
+      if(modeleId) nbTaches = await genererModules(projetId, modulesParDefaut(modeleId), {refSec: toGristDate(dateRef), agent});
       mailProjetState = { brut:"", nom:"", modeleId:"", categorie:"", agent:"", dateRef:"", demandeur:"", extrait:"", media:"", demande:"", signature:"" };
       await refreshAll();
       currentTab = "projets";
@@ -1782,11 +1838,14 @@ function openEditProjetModal(id){
           <label>Modèle (type de projet)</label>
           <select id="peModele"><option value="">— aucun —</option>${STATE.modeles.map(m=>`<option value="${m.id}" ${f.Modele===m.id?'selected':''}>${m.fields.Nom}</option>`).join("")}</select>
         </div>
-        <div class="col" style="flex:none;">
-          <button type="button" class="btn small secondary" id="peGenererTaches">🧩 Générer les tâches du modèle</button>
-        </div>
       </div>
-      <p class="sub" id="peGenererHelp">Utile si le projet a été importé (mail → projet) sans modèle reconnu, ou pour compléter un projet créé sans tâches-types. Les tâches sont ajoutées à celles déjà présentes (pas de doublon automatique — vérifiez avant de cliquer deux fois).</p>
+      <label>Modules du projet</label>
+      <div id="peModulesListe" class="muted" style="margin-bottom:6px;">${modulesDuProjet(tachesForProjet(id)).map(m=>`<span class="chip" style="background:var(--bleu-nuit-2)">${esc(m)}</span>`).join(" ") || "Aucun module."}</div>
+      <div class="row" style="align-items:flex-end;">
+        <div class="col"><select id="peModuleAjout">${STATE.modeles.filter(m=>blueprintForModele(m.id).length || String(m.fields.Modules||"")).map(m=>`<option value="${m.id}">${esc(m.fields.Nom)}</option>`).join("")}</select></div>
+        <div class="col" style="flex:none;"><button type="button" class="btn small secondary" id="peAjouterModule">🧩 Ajouter ce module</button></div>
+      </div>
+      <p class="sub">Les tâches du module s'ajoutent à celles déjà présentes, groupées sous son nom. Aucun doublon n'est supprimé.</p>
       <label>Axe du plan de communication (optionnel)</label>
       <select id="peAxe"><option value="">— aucun —</option>${STATE.axes.map(a=>`<option value="${a.id}" ${f.Axe===a.id?'selected':''}>${a.fields.Nom}</option>`).join("")}</select>
       <label style="display:flex;align-items:center;gap:6px;margin-top:12px;"><input type="checkbox" id="peMarquant" style="width:auto;" ${f.Marquant?'checked':''}> Marquant — temps fort de l'année (apparaîtra dans le Film de l'année et le rapport annuel)</label>
@@ -1868,33 +1927,21 @@ function openEditProjetModal(id){
 
   document.getElementById('peExportOdt').onclick = ()=>exportProjetOdt(id);
 
-  document.getElementById('peGenererTaches').onclick = async ()=>{
-    const modeleId = document.getElementById('peModele').value ? Number(document.getElementById('peModele').value) : null;
-    if(!modeleId){ toast("Choisissez d'abord un modèle.", true); return; }
-    const bp = blueprintForModele(modeleId);
-    if(bp.length===0){ toast("Ce modèle n'a aucune tâche-type.", true); return; }
-    const existantes = tachesForProjet(id).length;
-    if(existantes>0 && !confirm(`Ce projet a déjà ${existantes} tâche(s). Ajouter les ${bp.length} tâche(s) du modèle en plus (elles ne remplacent pas les existantes) ?`)) return;
-    const refSec = toGristDate(document.getElementById('peDate').value || fromGristDate(f.DateReference) || todayISO());
-    let ordreCpt = existantes;
+  document.getElementById('peAjouterModule').onclick = async ()=>{
+    const choisi = Number(document.getElementById('peModuleAjout').value);
+    const presents = modulesDuProjet(tachesForProjet(id));
+    const ids = modulesParDefaut(choisi);
+    if(!ids.length){ toast("Ce modèle n'a aucune tâche-type.", true); return; }
+    const detail = ids.map(i=>`${modeleNom(i)} (${blueprintForModele(i).length} tâches)${presents.includes(modeleNom(i)) ? ' — déjà présent' : ''}`).join("\n");
+    if(!confirm(`Ajouter à ce projet :\n${detail}`)) return;
     try{
-      for(const b of bp){
-        await GristAPI.addRecord("Taches", {
-          Titre: b.fields.Titre,
-          Projet: id,
-          Agent: b.fields.Agent || f.Agent,
-          Statut: "À faire",
-          Priorite: b.fields.Priorite || "Normale",
-          DateEcheance: refSec + (b.fields.OffsetJours||0)*86400,
-          DateCreation: toGristDate(todayISO()),
-          Ordre: ordreCpt++
-        });
-      }
-      if(!f.Modele) await GristAPI.updateRecord("Projets", id, {Modele: modeleId});
+      const refSec = toGristDate(document.getElementById('peDate').value || fromGristDate(f.DateReference) || todayISO());
+      const n = await genererModules(id, ids, {refSec, agent: f.Agent});
+      if(!f.Modele) await GristAPI.updateRecord("Projets", id, {Modele: choisi});
       await refreshAll();
       bg.remove();
       openEditProjetModal(id);
-      toast(`${bp.length} tâche(s) générée(s) depuis le modèle.`);
+      toast(`${n} tâche(s) ajoutée(s).`);
     }catch(e){ toast(e.message, true); }
   };
 
@@ -2006,22 +2053,7 @@ async function importProjetsJson(file){
       let nbTachesItem = 0;
       if(modele){
         // Génère les tâches-types du modèle, comme le fait "Nouveau projet depuis un modèle"
-        const bp = blueprintForModele(modele.id);
-        const refSec = toGristDate(dateRef);
-        let ordreCpt = 0;
-        for(const b of bp){
-          await GristAPI.addRecord("Taches", {
-            Titre: b.fields.Titre,
-            Projet: projetId,
-            Agent: b.fields.Agent || item.agent || AGENTS[0],
-            Statut: "À faire",
-            Priorite: b.fields.Priorite || "Normale",
-            DateEcheance: refSec + (b.fields.OffsetJours||0)*86400,
-            DateCreation: toGristDate(todayISO()),
-            Ordre: ordreCpt++
-          });
-          nbTachesItem++;
-        }
+        nbTachesItem = await genererModules(projetId, modulesParDefaut(modele.id), {refSec: toGristDate(dateRef), agent: item.agent || AGENTS[0]});
       }
       const taches = Array.isArray(item.taches) ? item.taches : [];
       let ordreCpt2 = nbTachesItem;
@@ -2064,6 +2096,7 @@ function openNewProjetModal(){
       <h2>Nouveau projet</h2>
       <label>Modèle</label>
       <select id="pModele">${STATE.modeles.map(m=>`<option value="${m.id}">${m.fields.Nom} (${blueprintForModele(m.id).length} tâches)</option>`).join("")}</select>
+      <div id="pModules" style="margin:6px 0;"></div>
       <label>Nom du projet</label>
       <input type="text" id="pNom" placeholder="ex. Déplacement officiel – Ville – Objet">
       <div class="row">
@@ -2089,8 +2122,13 @@ function openNewProjetModal(){
     const modele = STATE.modeles.find(m=>m.id===Number(document.getElementById('pModele').value));
     if(modele && modele.fields.CategorieDefaut) document.getElementById('pCategorie').value = modele.fields.CategorieDefaut;
   };
-  document.getElementById('pModele').onchange = syncCategorie;
-  syncCategorie();
+  const rendreModules = ()=>{
+    const def = modulesParDefaut(Number(document.getElementById('pModele').value));
+    document.getElementById('pModules').innerHTML = `<label>Modules à inclure (cochez ceux utiles à ce projet)</label>` + STATE.modeles.filter(m=>blueprintForModele(m.id).length).map(m=>
+      `<label style="display:flex;gap:6px;margin:3px 0;"><input type="checkbox" class="pMod" style="width:auto;" value="${m.id}" ${def.includes(m.id)?'checked':''}> ${esc(m.fields.Nom)} <span class="muted">(${blueprintForModele(m.id).length} tâches)</span></label>`).join("");
+  };
+  document.getElementById('pModele').onchange = ()=>{ syncCategorie(); rendreModules(); };
+  syncCategorie(); rendreModules();
 
   document.getElementById('pGenerate').onclick = async ()=>{
     const modeleId = Number(document.getElementById('pModele').value);
@@ -2099,8 +2137,9 @@ function openNewProjetModal(){
     const agent = document.getElementById('pAgent').value;
     const categorie = document.getElementById('pCategorie').value;
     if(!nom || !dateRef){ toast("Nom et date de référence requis.", true); return; }
-    const bp = blueprintForModele(modeleId);
-    if(bp.length===0){ toast("Ce modèle n'a aucune tâche-type. Ajoutez-en depuis l'onglet Modèles.", true); return; }
+    const def = modulesParDefaut(modeleId);
+    const ids = [...document.querySelectorAll('.pMod:checked')].map(i=>Number(i.value)).sort((a,b)=>(def.indexOf(a)+1||99)-(def.indexOf(b)+1||99));
+    if(!ids.length){ toast("Cochez au moins un module ayant des tâches-types (onglet Modèles).", true); return; }
 
     try{
       const projetId = await addProjet({
@@ -2108,26 +2147,12 @@ function openNewProjetModal(){
         Axe: document.getElementById('pAxe').value ? Number(document.getElementById('pAxe').value) : null,
         DateReference: toGristDate(dateRef), Agent: agent, Statut: "Actif"
       });
-      const refSec = toGristDate(dateRef);
-      let ordreCpt = 0;
-      for(const b of bp){
-        await GristAPI.addRecord("Taches", {
-          Titre: b.fields.Titre,
-          Projet: projetId,
-          Agent: b.fields.Agent || agent,
-          Statut: "À faire",
-          Priorite: b.fields.Priorite || "Normale",
-          DateEcheance: refSec + (b.fields.OffsetJours||0)*86400,
-          DateCreation: toGristDate(todayISO()),
-          Tags: "",
-          Ordre: ordreCpt++
-        });
-      }
+      const nTaches = await genererModules(projetId, ids, {refSec: toGristDate(dateRef), agent});
       await refreshAll();
       bg.remove();
       currentTab = "projets";
       render();
-      toast(`Projet créé avec ${bp.length} tâche(s).`);
+      toast(`Projet créé avec ${nTaches} tâche(s).`);
     }catch(e){ toast(e.message, true); }
   };
 }
