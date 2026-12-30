@@ -681,9 +681,9 @@ async function parseExcel(file){
   let hdrRow=0,cols={};
   for(let r=1;r<=Math.min(6,ws.rowCount);r++){
     const m={};ws.getRow(r).eachCell((c,ci)=>{const k=IMPORT_MAP[norm(clean(c.value))];if(k&&!m[k])m[k]=ci;});
-    if(m.Nom&&m.Categorie){hdrRow=r;cols=m;break;}
+    if(m.Nom&&(m.Categorie||m.Prenom)){hdrRow=r;cols=m;break;}
   }
-  if(!hdrRow)throw new Error('En-têtes « Catégorie » et « NOM » introuvables dans la feuille « '+ws.name+' ».');
+  if(!hdrRow)throw new Error('En-têtes « NOM » et « Prénom » introuvables dans la feuille « '+ws.name+' ».');
   const out=[];
   for(let r=hdrRow+1;r<=ws.rowCount;r++){
     const row=ws.getRow(r);const o={};let content=0;
@@ -2444,9 +2444,9 @@ IMPORT_MAP.telephone='Telephone';IMPORT_MAP.tel='Telephone';IMPORT_MAP.telephone
 function rBXls(m){
   const X=UI.bx;
   m.innerHTML='<div class="crumb">Gestion de la base › Importer / Exporter Excel</div><h1 class="ph">Importer / Exporter Excel</h1><p class="lead">Importer ajoute des personnes à la base (sans les inviter nulle part). Exporter donne toute la base dans un classeur Excel.</p>'+
-   '<div class="grid2"><div class="card3 top3"><h3>⬆ Importer un fichier Excel</h3><p class="small muted">Colonnes reconnues : Catégorie, Civilité, Prénom, NOM, Fonction 1-3, Adresse 1-2, CP, Ville, Email, Téléphone. Les personnes déjà connues (même nom et prénom) ne sont pas dupliquées : leurs champs vides sont complétés et les nouvelles adresses e-mail ajoutées.</p>'+
+   '<div class="grid2"><div class="card3 top3"><h3>⬆ Importer un fichier Excel</h3><p class="small muted">Format .xlsx (un ancien .xls : « Enregistrer sous » .xlsx). Colonnes reconnues : Catégorie (facultative), Civilité, Prénom, NOM, Fonction 1-3, Adresse 1-2, CP, Ville, Email, Téléphone. Les personnes déjà connues (même nom et prénom) ne sont pas dupliquées : leurs champs vides sont complétés et les nouvelles adresses e-mail ajoutées.</p>'+
    '<label class="b" style="display:inline-block;cursor:pointer">Choisir un fichier .xlsx<input type="file" id="fxls" accept=".xlsx" hidden></label>'+
-   (X?'<div class="okbox3" style="margin-top:10px"><b>'+X.name+'</b> : '+X.rows.length+' ligne(s) — <b>'+X.add+' nouvelle(s) personne(s)</b>, '+X.upd+' déjà connue(s) (à compléter), '+X.noCat+' sans catégorie.<div class="row"><button class="b vert" data-v3="xlsimport">Importer dans la base</button><button class="b sec" data-v3="xlscancel">Annuler</button></div></div>':'')+
+   (X?'<div class="okbox3" style="margin-top:10px"><b>'+X.name+'</b> : '+X.rows.length+' ligne(s) — <b>'+X.add+' nouvelle(s) personne(s)</b>, '+X.upd+' déjà connue(s) (à compléter), '+X.noCat+' sans catégorie.'+(X.noCat?'<div class="field" style="margin-top:10px"><label>Catégorie à donner aux lignes sans catégorie</label><select id="xdef"><option value="">— aucune —</option>'+S.cat.map(c=>'<option>'+esc(c.Nom)+'</option>').join('')+'</select> <span class="muted small">ou nouvelle catégorie :</span> <input id="xnew" placeholder="ex. Agents PREF04" style="max-width:240px"></div>':'')+'<div class="row"><button class="b vert" data-v3="xlsimport">Importer dans la base</button><button class="b sec" data-v3="xlscancel">Annuler</button></div></div>':'')+
    '</div><div class="card3 top3"><h3>⬇ Exporter la base en Excel</h3><p class="small muted">Un classeur avec une ligne par personne (catégorie, identité, fonctions, adresse, e-mails, téléphone, réseaux). Le même fichier peut être ré-importé.</p>'+
    '<div class="field"><label>Catégorie (facultatif)</label><select id="xcat"><option value="">Toutes les catégories</option>'+S.cat.map(c=>'<option>'+esc(c.Nom)+'</option>').join('')+'</select></div>'+
    '<div class="row"><button class="b" data-v3="xlsexport">Exporter la base</button><button class="b sec" data-v3="xlsmodel">Télécharger un modèle vide</button></div></div></div>';
@@ -2625,7 +2625,7 @@ document.addEventListener('click',async ev=>{
     if(a==='pmerge'){const keep=+t.dataset.keep,drops=t.dataset.drop.split(',').map(Number);await mergePersons(keep,drops);await reloadAll();render();toast('Fiches fusionnées');return;}
     /* Excel */
     if(a==='xlscancel'){UI.bx=null;render();return;}
-    if(a==='xlsimport'){const r=await importBase(UI.bx.rows);UI.bx=null;await reloadAll();render();toast(r.added+' personne(s) ajoutée(s) à la base, '+r.updated+' fiche(s) complétée(s)');return;}
+    if(a==='xlsimport'){const dc=(($('#xnew')||{}).value||'').trim()||(($('#xdef')||{}).value||'');if(dc)UI.bx.rows.forEach(r=>{if(!s_(r.Categorie).trim())r.Categorie=dc;});const r=await importBase(UI.bx.rows);UI.bx=null;await reloadAll();render();toast(r.added+' personne(s) ajoutée(s) à la base, '+r.updated+' fiche(s) complétée(s)');return;}
     if(a==='xlsexport'||a==='xlspers'){
       const cat=a==='xlsexport'?($('#xcat')||{}).value:'';let L=a==='xlspers'?persFiltered():S.pers.slice();if(cat)L=L.filter(p=>s_(p.Categorie)===cat);
       const rank=new Map(S.cat.map((c,k)=>[c.Nom,k]));L.sort((x,y)=>(rank.has(x.Categorie)?rank.get(x.Categorie):9999)-(rank.has(y.Categorie)?rank.get(y.Categorie):9999)||(+x.Rang||0)-(+y.Rang||0)||s_(x.Nom).localeCompare(s_(y.Nom),'fr'));
