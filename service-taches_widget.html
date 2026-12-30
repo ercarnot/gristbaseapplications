@@ -279,6 +279,7 @@ const GristAPI = {
       Taches:[
         {id:"Titre", fields:{label:"Titre", type:"Text"}},
         {id:"Module", fields:{label:"Module", type:"Text"}},
+        {id:"Categorie", fields:{label:"Categorie", type:"Text"}},
         {id:"Dossier", fields:{label:"Dossier", type:"Ref:Dossiers"}},
         {id:"Projet", fields:{label:"Projet", type:"Ref:Projets"}},
         {id:"Agent", fields:{label:"Agent", type:"Text"}},
@@ -546,6 +547,15 @@ function asIdArray(v){
   if(!Array.isArray(v)) return [];
   return v[0]==="L" ? v.slice(1) : v;
 }
+/* Catégorie d'une tâche : la sienne si elle en a une, sinon celle de son projet, sinon celle de sa thématique. */
+function categorieTache(t){
+  if(t.fields.Categorie) return t.fields.Categorie;
+  const p = t.fields.Projet && STATE.projets.find(x=>x.id===t.fields.Projet);
+  if(p && p.fields.Categorie) return p.fields.Categorie;
+  const d = t.fields.Dossier && STATE.dossiers.find(x=>x.id===t.fields.Dossier);
+  if(d && d.fields.Categorie) return d.fields.Categorie;
+  return "Non classé";
+}
 function dossierNom(id){
   const d = STATE.dossiers.find(x=>x.id===id);
   return d ? d.fields.Nom : "—";
@@ -661,7 +671,7 @@ function renderDashboard(){
   const actives = taches.filter(t=>!["Terminé","Annulé"].includes(t.fields.Statut));
   const parDossier = {};
   actives.forEach(t=>{
-    const nom = dossierNom(t.fields.Dossier) || "Sans dossier";
+    const nom = categorieTache(t);
     parDossier[nom] = (parDossier[nom]||0) + 1;
   });
   const maxDossier = Math.max(1, ...Object.values(parDossier));
@@ -705,7 +715,7 @@ function renderDashboard(){
 
     <div class="row">
       <div class="col card">
-        <strong>Charge par thématique</strong>
+        <strong>Charge par catégorie</strong>
         <div style="margin-top:12px;">
           ${Object.entries(parDossier).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`
             <div class="bar-row"><div class="lbl">${k}</div>
@@ -728,15 +738,21 @@ function renderDashboard(){
       <strong>Tâches en retard</strong>
       ${enRetard.length===0 ? '<p class="empty">Aucune tâche en retard.</p>' : `
       <table style="margin-top:10px;">
-        <tr><th>Titre</th><th>Thématique</th><th>Agent</th><th>Priorité</th><th>Échéance</th><th>Statut</th></tr>
-        ${enRetard.map(t=>`<tr class="overdue">
+        <tr><th>Titre</th><th>Projet</th><th>Agent</th><th>Priorité</th><th>Échéance</th><th>Statut</th></tr>
+        ${(()=>{
+          const groupes = {}; enRetard.forEach(t=>{ (groupes[categorieTache(t)] = groupes[categorieTache(t)]||[]).push(t); });
+          const ordre = k=>{ const i=EXPORT_CATS.findIndex(c=>exportCatKey(c)===exportCatKey(k)); return i<0 ? 99 : i; };
+          return Object.keys(groupes).sort((x,y)=>ordre(x)-ordre(y)||x.localeCompare(y)).map(k=>
+            `<tr><td colspan="6" style="background:#eef2fd;font-weight:600;">${esc(k)} <span class="muted" style="font-weight:400;">— ${groupes[k].length}</span></td></tr>` +
+            groupes[k].map(t=>`<tr class="overdue">
           <td>${t.fields.Titre||""}</td>
-          <td>${dossierNom(t.fields.Dossier)}</td>
+          <td>${t.fields.Projet ? esc(projetNom(t.fields.Projet)) : ''}</td>
           <td>${t.fields.Agent||""}</td>
           <td><span class="chip ${PRIORITE_CLASS[t.fields.Priorite]||''}">${t.fields.Priorite||"Normale"}</span></td>
           <td>${fmtDateHuman(fromGristDate(t.fields.DateEcheance))}</td>
           <td><span class="chip ${STATUT_CLASS[t.fields.Statut]||''}">${t.fields.Statut||""}</span></td>
-        </tr>`).join("")}
+        </tr>`).join("")).join("");
+        })()}
       </table>`}
     </div>
   `;
@@ -984,6 +1000,8 @@ function openTacheModal(id, defaultProjetId){
           <input type="text" id="mTags" value="${f.Tags||""}">
         </div>
       </div>
+      <label>Catégorie</label>
+      <select id="mCategorie"><option value="">— celle du projet ou de la thématique —</option>${DOSSIER_CATEGORIES.map(c=>`<option ${f.Categorie===c?'selected':''}>${c}</option>`).join("")}</select>
       <label>Module (regroupement dans le projet)</label>
       <input type="text" id="mModule" list="mModuleListe" value="${esc(f.Module||"")}" placeholder="laisser vide : « Autres tâches »">
       <datalist id="mModuleListe">${[...new Set(STATE.taches.map(x=>x.fields.Module).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>
@@ -1028,6 +1046,7 @@ function openTacheModal(id, defaultProjetId){
     };
     const moduleSaisi = document.getElementById('mModule').value.trim();
     if(moduleSaisi !== (f.Module||"")) fields.Module = moduleSaisi;
+    if(document.getElementById('mCategorie').value !== (f.Categorie||"")) fields.Categorie = document.getElementById('mCategorie').value;
     try{
       if(t){
         if(fields.Statut==="Terminé" && f.Statut!=="Terminé") fields.DateCloture = toGristDate(todayISO());
@@ -3448,6 +3467,14 @@ function buildExportSections(){
         nom: p.fields.Nom,
         referent: agentInitiales(p.fields.Agent),
         actions: toutesTachesProjet.map(actionLabel),
+        groupes: (()=>{
+          const mods = modulesDuProjet(toutesTachesProjet.slice().sort((x,y)=>(x.fields.Ordre??0)-(y.fields.Ordre??0)));
+          if(mods.length<2) return null;
+          const out = mods.map(m=>({module:m, items:toutesTachesProjet.filter(t=>t.fields.Module===m).map(actionLabel)}));
+          const reste = toutesTachesProjet.filter(t=>!t.fields.Module);
+          if(reste.length) out.push({module:"Autres tâches", items:reste.map(actionLabel)});
+          return out;
+        })(),
         observations: notesOf(toutesTachesProjet)
       });
     }
@@ -3477,7 +3504,7 @@ function buildExportSections(){
   activeTasks.filter(t=>!t.fields.Dossier && !t.fields.Projet).forEach(t=>{
     rows.push({
       date: fromGristDate(t.fields.DateEcheance),
-      categorie: "Autres tâches",
+      categorie: t.fields.Categorie || "Autres tâches",
       nouveau: isNouveau(fromGristDate(t.fields.DateCreation)),
       nom: actionLabel(t),
       referent: agentInitiales(t.fields.Agent),
@@ -3536,7 +3563,7 @@ function exportSectionsHtml(sections){
           <td valign="top" style="${EXPORT_TD_STYLE}">${r.date ? fmtDateDDMM(r.date) : ''}</td>
           <td valign="top" style="${EXPORT_TD_STYLE}">${r.nom}${r.nouveau ? ' '+badgeNouveau() : ''}</td>
           <td valign="top" style="${EXPORT_TD_STYLE}">${r.referent}</td>
-          <td valign="top" style="${EXPORT_TD_STYLE}">${r.actions.length ? '<ul style="margin:0;padding-left:16px;">'+r.actions.map(a=>`<li>${a}</li>`).join("")+'</ul>' : ''}</td>
+          <td valign="top" style="${EXPORT_TD_STYLE}">${r.groupes ? r.groupes.map(g=>`<div style="margin:4px 0 1px 0;"><b>${g.module}</b></div><ul style="margin:0;padding-left:16px;">`+g.items.map(a=>`<li>${a}</li>`).join("")+'</ul>').join("") : (r.actions.length ? '<ul style="margin:0;padding-left:16px;">'+r.actions.map(a=>`<li>${a}</li>`).join("")+'</ul>' : '')}</td>
           <td valign="top" style="${EXPORT_TD_STYLE}">${(r.observations&&r.observations.length) ? '<ul style="margin:0;padding-left:16px;">'+r.observations.map(o=>`<li>${o}</li>`).join("")+'</ul>' : ''}</td>
         </tr>`;
   return sections.map((sec,i)=>`
@@ -4062,9 +4089,26 @@ function odtParas(text){
 
 function buildOdtContentXml(projet, taches, contacts){
   const f = projet.fields;
+  const mods = modulesDuProjet(taches);
+  const groupe = mods.length>=2;
+  if(groupe){
+    const rang = {}; taches.forEach((t,i)=>{ const k=t.fields.Module||""; if(!(k in rang)) rang[k]=i; });
+    if("" in rang) rang[""] = 1e9;
+    taches = taches.slice().sort((a,b)=>rang[a.fields.Module||""]-rang[b.fields.Module||""]);
+  }
+  let moduleCourant = null;
   const rows = taches.map(t=>{
+    let entete = "";
+    if(groupe && (t.fields.Module||"") !== moduleCourant){
+      moduleCourant = t.fields.Module||"";
+      const g = taches.filter(x=>(x.fields.Module||"")===moduleCourant);
+      entete = `<table:table-row>
+      <table:table-cell table:number-columns-spanned="5" office:value-type="string"><text:p text:style-name="Heading2">${xmlEscape(moduleCourant||"Autres tâches")} — ${g.filter(x=>x.fields.Statut==="Terminé").length}/${g.length} terminées</text:p></table:table-cell>
+      <table:covered-table-cell/><table:covered-table-cell/><table:covered-table-cell/><table:covered-table-cell/>
+    </table:table-row>`;
+    }
     const notes = notesForTache(t.id).map(n=>xmlEscape(n.fields.Contenu)).join(" — ");
-    return `<table:table-row>
+    return entete + `<table:table-row>
       <table:table-cell office:value-type="string"><text:p>${xmlEscape(t.fields.Titre)}</text:p></table:table-cell>
       <table:table-cell office:value-type="string"><text:p>${xmlEscape(t.fields.Agent)}</text:p></table:table-cell>
       <table:table-cell office:value-type="string"><text:p>${xmlEscape(t.fields.Statut)}</text:p></table:table-cell>
@@ -4101,6 +4145,7 @@ function buildOdtContentXml(projet, taches, contacts){
       <text:p text:style-name="Standard">Catégorie : ${xmlEscape(f.Categorie||"")} — Date de référence : ${xmlEscape(fmtDateHuman(fromGristDate(f.DateReference)))}</text:p>
       <text:p text:style-name="Standard">Agent porteur : ${xmlEscape(f.Agent||"")} — Statut : ${xmlEscape(f.Statut||"")}${f.Marquant?" — ⭐ Temps fort de l'année":""}</text:p>
       <text:p text:style-name="Standard">Tâches : ${termine}/${taches.length} terminées</text:p>
+      ${groupe ? `<text:p text:style-name="Standard">Modules : ${xmlEscape(mods.map(m=>{ const g=taches.filter(x=>x.fields.Module===m); return m+" "+g.filter(x=>x.fields.Statut==="Terminé").length+"/"+g.length; }).join(" · "))}</text:p>` : ''}
       <text:p text:style-name="Standard"></text:p>
       <text:p text:style-name="Heading2">Tâches</text:p>
       <table:table table:name="TachesTable">
@@ -4164,6 +4209,7 @@ function exportProjetOdt(projetId){
   const p = STATE.projets.find(x=>x.id===projetId);
   if(!p) return;
   const taches = tachesForProjet(projetId).sort((a,b)=>(a.fields.DateEcheance||0)-(b.fields.DateEcheance||0));
+  if(modulesDuProjet(taches).length>=2) taches.sort((a,b)=>(a.fields.Ordre??0)-(b.fields.Ordre??0));
   const contacts = contactsForProjet(projetId);
   const enc = new TextEncoder();
 
