@@ -85,7 +85,7 @@ d.addEventListener('drop',async ev=>{
     }else{
       h+='(autre fichier)</p>';
     }
-    if(!eml||confirm('Envoyer aussi « '+f.name+' » dans Grist (test 2) ?')) envoyer(f);
+    envoyer(f);
   }
   if(!dt.files.length){
     h+='<span class="ko">✘ Aucun fichier fourni.</span> Contenu texte brut :<pre>'+(dt.getData('text/plain')||dt.getData('text/uri-list')||dt.getData('text/x-moz-url')||'(vide)').replace(/</g,'&lt;')+'</pre>';
