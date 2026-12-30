@@ -8,92 +8,54 @@ h2{font-size:15px;margin:14px 0 6px}
 #drop.on{background:#dfe8ff}
 pre{background:#f6f6f8;padding:8px;border-radius:6px;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;font-size:12px}
 .ok{color:#177a3c;font-weight:600}.ko{color:#b3261e;font-weight:600}
-button{padding:6px 12px;border-radius:6px;border:1px solid #2f5fd6;background:#2f5fd6;color:#fff;cursor:pointer}
+a{color:#2f5fd6;cursor:pointer;text-decoration:underline}
 </style></head><body>
-<h1 style="font-size:17px">Test 1 + 2 : mails Thunderbird et pièces jointes Grist</h1>
-
-<h2>Test 1 — Glisse ici un mail depuis Thunderbird (reçu, puis un mail du dossier Envoyés)</h2>
-<div id="drop">Dépose un ou plusieurs mails ici<br><small>(ou un PDF / un fichier quelconque pour le test 2)</small></div>
-<div id="res1"></div>
-
-<h2>Test 2 — Envoi d'un fichier dans Grist</h2>
-<div id="res2" class="ko">En attente d'un fichier…</div>
-<pre id="diag"></pre>
-<div id="liste"></div>
-
+<h1 style="font-size:17px">Test 3 : stocker les fichiers dans la base elle-même</h1>
+<div id="drop">Dépose ici un PDF (devis…) et/ou un mail volumineux avec pièce jointe<br><small>Chaque fichier est rangé dans la table « TestStock », puis rouvert depuis la base.</small></div>
+<div id="res"></div>
+<h2>Fichiers retrouvés dans la base (clique pour ouvrir)</h2>
+<div id="liste">—</div>
 <script>
 const $=id=>document.getElementById(id);
-let G=null;
 grist.ready({requiredAccess:'full'});
-
-function entetes(txt){
-  const tete=txt.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g,' ');
-  const g=n=>{const m=tete.match(new RegExp('^'+n+':\\s*(.*)$','mi'));return m?m[1]:'(absent)'};
-  return ['Date','From','To','Subject','Message-ID'].map(n=>n+' : '+g(n)).join('\n');
-}
-async function lire(f){
-  const t=await f.text();
-  const pj=(t.match(/Content-Disposition:\s*attachment/gi)||[]).length;
-  return {t,pj};
-}
-async function jeton(){
-  if(G) return G;
-  G=await grist.docApi.getAccessToken({readOnly:false});
-  return G;
-}
-async function envoyer(f){
-  const r2=$('res2');
-  try{
-    r2.className='';r2.textContent='Envoi de '+f.name+'…';
-    const a=await jeton();
-    const fd=new FormData();fd.append('upload',f,f.name);
-    let diag='Adresse API : '+a.baseUrl.replace(/\/\/([^/]+).*/,'//$1/…')+' | page : '+location.origin+'\n';
-    try{const g=await fetch(a.baseUrl+'/tables?auth='+a.token);diag+='Lecture (GET) : HTTP '+g.status+'\n';}catch(e){diag+='Lecture (GET) : ÉCHEC '+e.message+'\n';}
-    $('diag').textContent=diag;
-    const rep=await fetch(a.baseUrl+'/attachments?auth='+a.token,{method:'POST',body:fd});
-    if(!rep.ok) throw new Error('HTTP '+rep.status+' '+(await rep.text()).slice(0,200));
-    const ids=await rep.json();
-    // rattacher à une ligne d'une table de test, sinon Grist nettoie la pièce jointe
-    const tables=await grist.docApi.listTables();
-    if(!tables.includes('TestPJ')){
-      await grist.docApi.applyUserActions([['AddTable','TestPJ',[{id:'Nom',type:'Text'},{id:'Fichier',type:'Attachments'}]]]);
-    }
-    await grist.docApi.applyUserActions([['AddRecord','TestPJ',null,{Nom:f.name,Fichier:['L',...ids]}]]);
-    r2.className='ok';r2.textContent='✔ '+f.name+' ('+f.size+' octets) enregistré dans Grist, pièce jointe n°'+ids.join(',');
-    afficher();
-  }catch(e){r2.className='ko';r2.textContent='✘ Envoi : '+e.message;}
+const TAILLE=120000; // caractères par morceau
+function enB64(buf){let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+function deB64(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+async function ranger(f){
+  const t0=Date.now();
+  const b64=enB64(await f.arrayBuffer());
+  const tables=await grist.docApi.listTables();
+  if(!tables.includes('TestStock')) await grist.docApi.applyUserActions([['AddTable','TestStock',[{id:'Fichier',type:'Text'},{id:'Type',type:'Text'},{id:'Taille',type:'Int'},{id:'Morceau',type:'Int'},{id:'Donnee',type:'Text'}]]]);
+  const n=Math.ceil(b64.length/TAILLE)||1, acts=[];
+  for(let i=0;i<n;i++) acts.push(['AddRecord','TestStock',null,{Fichier:f.name,Type:f.type||'application/octet-stream',Taille:f.size,Morceau:i,Donnee:b64.slice(i*TAILLE,(i+1)*TAILLE)}]);
+  await grist.docApi.applyUserActions(acts);
+  return {n,ms:Date.now()-t0};
 }
 async function afficher(){
-  const a=await jeton();
-  const t=await grist.docApi.fetchTable('TestPJ');
-  let h='<h2>Fichiers retrouvés dans Grist (clique pour rouvrir)</h2>';
-  t.id.forEach((id,i)=>{
-    (t.Fichier[i]||[]).slice(1).forEach(aid=>{
-      h+=`<div>📎 <a href="${a.baseUrl}/attachments/${aid}/download?auth=${a.token}" target="_blank">${t.Nom[i]}</a></div>`;
-    });
+  const t=await grist.docApi.fetchTable('TestStock');
+  const par={};
+  t.id.forEach((id,i)=>{(par[t.Fichier[i]]=par[t.Fichier[i]]||{type:t.Type[i],taille:t.Taille[i],m:[]}).m.push([t.Morceau[i],t.Donnee[i]]);});
+  const noms=Object.keys(par);
+  $('liste').innerHTML=noms.length?noms.map((n,i)=>`<div>📎 <a data-n="${i}">${n.replace(/</g,'&lt;')}</a> <small>(${par[n].taille} octets, ${par[n].m.length} morceau(x))</small></div>`).join(''):'—';
+  $('liste').querySelectorAll('a').forEach(a=>a.onclick=()=>{
+    const p=par[noms[a.dataset.n]];
+    const b64=p.m.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join('');
+    const blob=new Blob([deB64(b64)],{type:p.type});
+    const url=URL.createObjectURL(blob);
+    const l=document.createElement('a');l.href=url;l.target='_blank';l.download=noms[a.dataset.n];document.body.appendChild(l);l.click();l.remove();
   });
-  $('liste').innerHTML=h;
 }
 const d=$('drop');
 ['dragenter','dragover'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.add('on')}));
 ['dragleave','drop'].forEach(e=>d.addEventListener(e,ev=>{ev.preventDefault();d.classList.remove('on')}));
 d.addEventListener('drop',async ev=>{
-  const dt=ev.dataTransfer;
-  let h='<p><b>Types fournis par le glisser-déposer :</b> '+[...dt.types].join(', ')+'<br><b>Nombre de fichiers :</b> '+dt.files.length+'</p>';
-  for(const f of dt.files){
-    const eml=/\.eml$/i.test(f.name)||f.type==='message/rfc822';
-    h+=`<p><b>${f.name}</b> — ${f.size} octets — type « ${f.type||'?'} » `;
-    if(eml){
-      const {t,pj}=await lire(f);
-      h+=`<span class="ok">✔ mail lisible</span>, ${pj} pièce(s) jointe(s) détectée(s)</p><pre>${entetes(t).replace(/</g,'&lt;')}</pre>`;
-    }else{
-      h+='(autre fichier)</p>';
-    }
-    envoyer(f);
+  let h='';
+  for(const f of ev.dataTransfer.files){
+    $('res').innerHTML=h+'Rangement de '+f.name+'…';
+    try{const r=await ranger(f);h+=`<p class="ok">✔ ${f.name} : ${f.size} octets rangés en ${r.n} morceau(x), ${r.ms} ms</p>`;}
+    catch(e){h+=`<p class="ko">✘ ${f.name} : ${e.message}</p>`;}
   }
-  if(!dt.files.length){
-    h+='<span class="ko">✘ Aucun fichier fourni.</span> Contenu texte brut :<pre>'+(dt.getData('text/plain')||dt.getData('text/uri-list')||dt.getData('text/x-moz-url')||'(vide)').replace(/</g,'&lt;')+'</pre>';
-  }
-  $('res1').innerHTML=h;
+  $('res').innerHTML=h;afficher();
 });
+afficher().catch(()=>{});
 </script></body></html>
