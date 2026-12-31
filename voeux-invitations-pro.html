@@ -2544,11 +2544,6 @@ function rForm(m){
    '<div class="fields"><div class="field"><label>Date limite de réponse</label><input data-par="dateLimite" value="'+esc(p.dateLimite)+'"></div><div class="field"><label>Nombre de places</label><input data-par="jauge" value="'+esc(p.jauge)+'"></div></div></div>';
 }
 /* ---------- Étape 3 : Envoi ---------- */
-function rEnvoi(m){
-  const rel=UI.step==='relancer';
-  m.innerHTML='<div class="pills3"><button class="'+(!rel?'on':'')+'" data-step="inviter">Invitation</button><button class="'+(rel?'on':'')+'" data-step="relancer">Relance</button></div><div id="envobody"></div>';
-  (rel?rRelancer:rInviter)($('#envobody'));
-}
 /* ---------- Réglages de la campagne ---------- */
 function rCfg3(m){
   rCfg(m);
@@ -2601,6 +2596,11 @@ document.addEventListener('click',async ev=>{
     if(a==='netnew2ok'){const nom=s_($('#nn').value).trim();if(!nom){toast('Donnez un nom au réseau.',true);return;}if(S.nets.some(r=>norm(r.Nom)===norm(nom))){toast('Un réseau porte déjà ce nom.',true);return;}
       const rid=await createNet(nom,[],{Categories:'[]',Exclus:'[]'});closeModal();await reloadAll();UI.rid=rid;UI.step='bcomp';render();toast('Réseau créé : composez-le ci-dessous');return;}
     if(a==='netopen'){UI.rid=id;UI.rlist=false;UI.step='bcomp';render();return;}
+    if(a==='sendcat'){const all=sendCatStats().map(r=>r.c);const S2=new Set(UI.sendCats||all);t.checked?S2.add(t.dataset.cat):S2.delete(t.dataset.cat);UI.sendCats=S2.size===all.length?null:S2;render();return;}
+    if(a==='sendall'){UI.sendCats=null;render();return;}
+    if(a==='sendnew'){UI.sendCats=new Set(sendCatStats().filter(r=>r.invite===0&&r.rep===0).map(r=>r.c));render();return;}
+    if(a==='sendmark'){const d=($('#sdate')||{}).value||new Date().toISOString().slice(0,10);const ids=S.inv.filter(i=>!isGrp(i)&&!sendCatOk(i)&&!i.DateInvitation&&emails(i.Email).length&&!answered(i)).map(i=>i.id);
+      if(ids.length){await grist.docApi.applyUserActions([['BulkUpdateRecord','Invites',ids,{DateInvitation:ids.map(()=>d)}]]);await refresh();}toast(ids.length+' personne(s) marquée(s) comme invitées le '+fmtD(d));return;}
     if(a==='netinc2'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Inclus)),k=+t.dataset.id;t.checked?L.add(k):L.delete(k);await saveNetRule(r,{Inclus:JSON.stringify([...L])});return;}
     if(a==='netcat'){const r=S.nets.find(x=>x.id===UI.rid),L=new Set(jl(r.Categories));t.checked?L.add(t.dataset.cat):L.delete(t.dataset.cat);await saveNetRule(r,{Categories:JSON.stringify([...L])});return;}
     if(a==='netrmman'){const rows=S.app.filter(x=>x.Reseau===UI.rid&&x.Personne===id).map(x=>x.id);if(rows.length)await grist.docApi.applyUserActions([['BulkRemoveRecord','Appartenances',rows]]);await reloadAll();render();return;}
@@ -2704,6 +2704,37 @@ function grpCfgPanel(m){
    :'<p class="small muted">Aucune liste de diffusion dans cette campagne. Pour en ajouter une : dans la base, remplissez « effectif » sur la fiche de la liste, puis mettez-la dans un réseau ou une catégorie de la campagne.</p>')+
    '<details'+(p.grpOn==='1'?' open':'')+'><summary class="small muted">Mode manuel (sans fiche marquée)</summary><div class="field"><label>Activer</label>'+sel+'</div>'+
    (p.grpOn==='1'?'<div class="field"><label>Nom de la fiche de la liste</label><input data-par="grpNom" value="'+esc(p.grpNom)+'" placeholder="Personnels ATE 04"></div><div class="field"><label>Effectif approximatif</label><input data-par="grpEffectif" value="'+esc(p.grpEffectif)+'" style="max-width:140px"></div><div class="field"><label>Domaine(s) d’adresse attendu(s)</label><input data-par="grpDomaines" value="'+esc(p.grpDomaines)+'" placeholder="interieur.gouv.fr"></div>':'')+'</details></div>');
+}
+/* ======================= Envoi : choix des catégories destinataires ======================= */
+function sendCatOk(i){return !UI.sendCats||UI.sendCats.has(s_(i.Categorie));}
+function eligible(type){
+  const p=P();
+  if(type==='invitation')return S.inv.filter(i=>sendCatOk(i)&&emails(i.Email).length&&!answered(i)&&(UI.incAll||!i.DateInvitation));
+  const delai=+p.delaiRelance||0,lim=new Date();lim.setDate(lim.getDate()-delai);
+  return S.inv.filter(i=>sendCatOk(i)&&emails(i.Email).length&&i.DateInvitation&&!answered(i)&&(!delai||new Date((i.DateRelance||i.DateInvitation)+'T00:00:00')<=lim));
+}
+function sendCatStats(){
+  const m=new Map();
+  S.inv.forEach(i=>{if(isGrp(i))return;const c=s_(i.Categorie)||'(sans catégorie)';const r=m.get(c)||m.set(c,{c,nouveau:0,invite:0,rep:0,sansmail:0}).get(c);
+    if(answered(i))r.rep++;else if(i.DateInvitation)r.invite++;else if(emails(i.Email).length)r.nouveau++;else r.sansmail++;});
+  return [...m.values()].sort((a,b)=>catRank(a.c)-catRank(b.c)||a.c.localeCompare(b.c,'fr'));
+}
+function sendCatPanel(rel){
+  if(UI._sendFor!==curId()){UI.sendCats=null;UI._sendFor=curId();}
+  const R=sendCatStats();if(R.length<2)return '';
+  const on=c=>!UI.sendCats||UI.sendCats.has(c);
+  const unchecked=R.filter(r=>!on(r.c));
+  const todayS=new Date().toISOString().slice(0,10);
+  const toMark=unchecked.reduce((n,r)=>n+r.nouveau,0);
+  return '<div class="panel"><h2>Destinataires : quelles catégories ?</h2><p class="small muted">Seules les catégories cochées sont prises en compte pour ce message. '+(rel?'':'Dans une invitation, une personne déjà invitée n’est jamais remise dans la liste (sauf option « renvoi complet »). ')+'</p>'+
+   '<div class="row" style="margin-bottom:6px"><button class="b sm sec" data-v3="sendall">Tout cocher</button><button class="b sm sec" data-v3="sendnew">Seulement les catégories pas encore invitées</button></div>'+
+   '<div class="chklist" style="max-height:260px">'+R.map(r=>'<label><input type="checkbox" data-v3="sendcat" data-cat="'+esc(r.c)+'"'+(on(r.c)?' checked':'')+'> <b>'+esc(r.c)+'</b> <span class="muted small">· <span style="color:#18753c">'+r.nouveau+' à inviter</span> · '+r.invite+' déjà invité(s) · '+r.rep+' réponse(s)'+(r.sansmail?' · '+r.sansmail+' sans e-mail':'')+'</span></label>').join('')+'</div>'+
+   (unchecked.length&&toMark?'<div class="alert3" style="margin-top:10px"><span><b>'+toMark+' personne(s) des catégories décochées</b> n’ont pas de date d’invitation. Si elles ont <b>déjà reçu</b> l’invitation (envoi non enregistré), vous pouvez les marquer comme invitées <b>sans rien renvoyer</b> : elles n’apparaîtront plus dans les envois ni dans les relances « jamais invitées ».</span><input type="date" id="sdate" value="'+todayS+'"> <button class="b sm" data-v3="sendmark">Les marquer comme invitées</button></div>':'')+'</div>';
+}
+function rEnvoi(m){
+  const rel=UI.step==='relancer';
+  m.innerHTML='<div class="pills3"><button class="'+(!rel?'on':'')+'" data-step="inviter">Invitation</button><button class="'+(rel?'on':'')+'" data-step="relancer">Relance</button></div>'+sendCatPanel(rel)+'<div id="envobody"></div>';
+  (rel?rRelancer:rInviter)($('#envobody'));
 }
 
 
