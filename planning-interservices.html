@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning interservices de l'État · 04</title>
+<script src="https://grist.numerique.gouv.fr/grist-plugin-api.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#161616;background:#f6f6f9;font-size:14px}
+header{background:#fff;border-bottom:1px solid #dddde5;padding:12px 24px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;color:#000091;margin:0}h2{font-size:17px;margin:0 0 12px}.muted{color:#555560;font-size:13px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}nav button{background:none;border:0;border-bottom:3px solid transparent;padding:11px 16px;font:inherit;font-size:15px;color:#3a3a45;cursor:pointer}
+nav button.on{border-color:#000091;color:#000091;font-weight:700}
+main{padding:18px 24px 40px}
+.btn{background:#000091;color:#fff;border:1px solid #000091;border-radius:4px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.sec{background:#fff;color:#000091}.btn.gray{background:#fff;color:#3a3a45;border-color:#c4c4d0;font-weight:400}.btn.small{padding:5px 10px;font-size:13px}.btn.danger{background:#fff;color:#a1180f;border-color:#a1180f}
+.btn:disabled{opacity:.5;cursor:default}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.grow{flex:1}
+.seg{display:inline-flex;border:1px solid #000091;border-radius:4px;overflow:hidden}.seg button{border:0;background:#fff;color:#000091;padding:10px 16px;font:inherit;cursor:pointer}.seg button.on{background:#000091;color:#fff}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid #c4c4d0;border-radius:4px;background:#fff;color:#161616;min-width:0}
+input[type=checkbox]{width:18px;height:18px;padding:0;flex:none}
+.card{background:#fff;border:1px solid #dddde5;border-radius:6px;padding:18px;margin-bottom:14px}
+.alert{background:#fff0da;border:1px solid #e8a355;border-radius:6px;padding:12px 16px;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:#fff}th{background:#ececfe;color:#000091;text-align:left;font-size:13px;padding:9px 10px}td{padding:8px 10px;border-top:1px solid #ececf2;vertical-align:top}
+tr.click{cursor:pointer}tr.click:hover td{background:#f6f6ff}
+.year{table-layout:fixed;min-width:1080px;border:1px solid #dddde5}.year th:first-child{width:150px}.year td{border-left:1px solid #ececf2;padding:5px}
+.weeks{table-layout:fixed;min-width:780px;border:1px solid #dddde5}.weeks td{border-left:1px solid #ececf2;height:96px;padding:6px}.weeks td.we{background:#fafafc}.weeks td.today .d{color:#fff;background:#000091;border-radius:10px;padding:1px 8px;display:inline-block}
+.d{font-weight:700;font-size:12px;color:#55555f;margin-bottom:4px}
+.ev{display:block;width:100%;text-align:left;border:0;border-radius:4px;padding:6px 7px;margin:0 0 5px;font:inherit;font-size:12px;line-height:1.35;background:#ececef;cursor:pointer;overflow-wrap:anywhere}
+.ev.conf,.ev.real{background:#e0e3ff}.ev.real{border-left:4px solid #000091}.ev.off{opacity:.55;text-decoration:line-through}.ev.conflit{background:#ffd9a8}
+.ev b{display:block}.ev .cp{color:#000091;font-weight:700;display:block}.ev .al{color:#8a3b00;font-weight:700;display:block}
+.plus{display:block;width:100%;border:0;background:none;color:#8a8a99;cursor:pointer;padding:2px;font-size:15px}.plus:hover{background:#ececfe;color:#000091}
+.months{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;min-width:1070px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.f{display:flex;flex-direction:column;gap:5px}.f>label,.lab{font-weight:600}.span2{grid-column:1/-1}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px}.checks label{display:flex;gap:6px;align-items:center}
+fieldset{border:1px solid #c4c4d0;border-radius:4px}legend{font-weight:600}
+.modal-bg{position:fixed;inset:0;background:rgba(10,10,40,.45);overflow:auto;padding:20px;z-index:10}
+.modal{background:#fff;border-radius:8px;max-width:820px;margin:0 auto;padding:22px;position:relative}
+.close{position:absolute;right:14px;top:10px;cursor:pointer;font-size:20px}
+.chip{display:inline-block;border-radius:10px;padding:2px 9px;font-size:12px;background:#ececef;white-space:nowrap}.chip.ok{background:#d9f2e3}.chip.warn{background:#ffe2bd}.chip.info{background:#e0e3ff}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#161616;color:#fff;border-radius:6px;padding:12px 18px;z-index:30;display:none;max-width:90%}#toast.err{background:#a1180f}
+.kpis{display:flex;gap:14px;flex-wrap:wrap}.kpis .card{flex:1;min-width:220px}.big{font-size:32px;font-weight:700;color:#000091}
+.hbar{position:relative;height:16px;min-width:160px}.hbar i{position:absolute;left:0;top:1px;height:14px;background:#2a52be;border-radius:0 4px 4px 0}.hbar s{position:absolute;top:-3px;width:3px;height:22px;background:#161616}
+.heat td{text-align:center;border:2px solid #fff;padding:5px}.heat td:first-child{text-align:left}
+.sub{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>Planning interservices de l'État · 04</h1><div class="muted" id="qui">Connexion…</div></div><button class="btn" id="nouvelle" hidden>+ Nouvelle action</button></div><nav></nav></header>
+<main></main>
+<div id="toast" role="status"></div>
+<script>
+const COMMUNES = {"Barcelonnette":["Barcelonnette","Enchastrayes","Faucon-de-Barcelonnette","Jausiers","La Condamine-Châtelard","Le Lauzet-Ubaye","Les Thuiles","Méolans-Revel","Pontis","Saint-Paul-sur-Ubaye","Saint-Pons","Ubaye-Serre-Ponçon","Uvernet-Fours","Val d'Oronaye"],"Castellane":["Allons","Allos","Angles","Annot","Barrême","Beauvezer","Blieux","Braux","Castellane","Castellet-lès-Sausses","Chaudon-Norante","Clumanc","Colmars","Demandolx","Entrevaux","La Garde","La Mure-Argens","La Palud-sur-Verdon","La Rochette","Lambruisse","Le Fugeret","Moriez","Méailles","Peyroules","Rougon","Saint-André-les-Alpes","Saint-Benoît","Saint-Jacques","Saint-Julien-du-Verdon","Saint-Lions","Saint-Pierre","Sausses","Senez","Soleilhas","Tartonne","Thorame-Basse","Thorame-Haute","Ubraye","Val-de-Chalvagne","Vergons","Villars-Colmars"],"Digne-les-Bains":["Aiglun","Archail","Auzet","Barles","Barras","Beaujeu","Beynes","Bras-d'Asse","Champtercier","Château-Arnoux-Saint-Auban","Châteauredon","Digne-les-Bains","Draix","Entrages","Estoublon","Ganagobie","Hautes-Duyes","L'Escale","La Javie","La Robine-sur-Galabre","Le Brusquet","Le Castellard-Mélan","Le Chaffaut-Saint-Jurson","Le Vernet","Les Mées","Majastres","Malijai","Mallefougasse-Augès","Mallemoisson","Marcoux","Mirabeau","Montclar","Moustiers-Sainte-Marie","Mézel","Peyruis","Prads-Haute-Bléone","Saint-Jeannet","Saint-Julien-d'Asse","Saint-Jurs","Saint-Martin-lès-Seyne","Sainte-Croix-du-Verdon","Selonnet","Seyne","Thoard","Verdaches","Volonne"],"Forcalquier":["Allemagne-en-Provence","Aubenas-les-Alpes","Aubignosc","Authon","Banon","Bayons","Bellaffaire","Bevons","Brunet","Châteaufort","Châteauneuf-Miravail","Châteauneuf-Val-Saint-Donat","Clamensane","Claret","Corbières-en-Provence","Cruis","Curbans","Curel","Céreste-en-Luberon","Dauphin","Entrepierres","Entrevennes","Esparron-de-Verdon","Faucon-du-Caire","Fontienne","Forcalquier","Gigors","Gréoux-les-Bains","L'Hospitalet","La Brillanne","La Motte-du-Caire","La Rochegiron","Lardiers","Le Caire","Le Castellet","Les Omergues","Limans","Lurs","Mane","Manosque","Melve","Mison","Montagnac-Montpezat","Montfort","Montfuron","Montjustin","Montlaux","Montsalier","Nibles","Niozelles","Noyers-sur-Jabron","Ongles","Oppedette","Oraison","Peipin","Pierrerue","Pierrevert","Piégut","Puimichel","Puimoisson","Quinson","Redortiers","Reillanne","Revest-Saint-Martin","Revest-des-Brousses","Revest-du-Bion","Riez","Roumoules","Saint-Geniez","Saint-Laurent-du-Verdon","Saint-Maime","Saint-Martin-de-Brômes","Saint-Martin-les-Eaux","Saint-Michel-l'Observatoire","Saint-Vincent-sur-Jabron","Saint-Étienne-les-Orgues","Sainte-Croix-à-Lauze","Sainte-Tulle","Salignac","Saumane","Sigonce","Sigoyer","Simiane-la-Rotonde","Sisteron","Sourribes","Thèze","Turriers","Vachères","Valavoire","Valbelle","Valensole","Valernes","Vaumeilh","Venterol","Villemus","Villeneuve","Volx"]};
+/* ================= Constantes ================= */
+const THEMES_DEF = ["Sécurité","Sécurité routière","Santé","Risques et environnement","Économie et emploi","Agriculture","Logement","Cohésion sociale","Égalité et violences","Éducation et jeunesse","Citoyenneté et mémoire","Accès aux services publics"];
+const CORPS_DEF = ["Préfète","Secrétaire général","Directrice de cabinet","Sous-préfet de Barcelonnette","Sous-préfet de Castellane","Sous-préfet de Forcalquier"];
+const SERVICES_DEF = ["SDCIRE","Corps préfectoral","DDT","DDETSPP","DSDEN","DDFiP","ARS","SDIS","SIDPC","Police nationale","Gendarmerie","France Travail"];
+const STATUTS = ["Envisagée","Confirmée","Réalisée","Reportée","Annulée"];
+const PROFILS = ["Service","Préfectoral","SDCIRE"];
+const MOIS = ["janv.","févr.","mars","avril","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+const JOURS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"];
+const NOM_SERVICE = "SDCIRE";
+const HEURES = []; for(let m=6*60;m<=23*60;m+=15) HEURES.push(String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0"));
+
+const S = {moi:null, email:"", acces:"", actions:[], suivi:[], users:[], services:[], listes:[], objectifs:[], listesSig:[],
+  onglet:"planning", vue:"semaines", annee:new Date().getFullYear(), semestre:new Date().getMonth()<6?0:6, lundi:null,
+  groupe:"Theme", fService:"", fCommune:"", fTheme:"", fStatut:"", fTexte:"", param:"services", pret:false};
+const STATE = S; // nom attendu par les fonctions SIG reprises du pilotage
+
+/* ================= Outils ================= */
+const $ = (s,r=document)=>r.querySelector(s), $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+function esc(s){ return String(s??"").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function toast(m, err){ const t=$('#toast'); t.textContent=m; t.className=err?'err':''; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', err?9000:4500); }
+const iso = d=>d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
+const date = s=>new Date(s+"T00:00:00Z");
+const plus = (s,n)=>{ const d=date(s); d.setUTCDate(d.getUTCDate()+n); return iso(d); };
+const aujourdhui = ()=>{ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const lundiDe = s=>plus(s, -((date(s).getUTCDay()+6)%7));
+function fromGristDate(v){ if(v===null||v===undefined||v==="") return ""; if(typeof v==="string") return v.slice(0,10); return iso(new Date(v*1000)); }
+function toGristDate(s){ return s ? date(s).getTime()/1000 : null; }
+const court = s=>{ const d=date(s), j=d.getUTCDate(); return (j===1?"1er":j)+" "+MOIS[d.getUTCMonth()]; };
+const heure = h=>h ? h.replace(/^0/,"").replace(":"," h ").replace(/ h 00$/," h") : "";
+const multi = v=>String(v||"").split("\n").map(x=>x.trim()).filter(Boolean);
+function liste(nom, def){ const v=S.listes.filter(r=>r.Liste===nom).map(r=>r.Valeur).filter(Boolean); return v.length?v:def; }
+const themes = ()=>liste("Theme", THEMES_DEF), corps = ()=>liste("Corps", CORPS_DEF);
+const nomsServices = ()=>{ const v=S.services.map(s=>s.Nom).filter(Boolean); return (v.length?v:SERVICES_DEF).slice().sort((a,b)=>a.localeCompare(b,"fr")); };
+const COMMUNE_ARR = {}; Object.entries(COMMUNES).forEach(([a,l])=>l.forEach(c=>COMMUNE_ARR[c]=a));
+const TOUTES_COMMUNES = Object.keys(COMMUNE_ARR).sort((a,b)=>a.localeCompare(b,"fr"));
+const options = (l, v, vide)=>(vide!==undefined?`<option value="">${esc(vide)}</option>`:"")+[...new Set(v&&!l.includes(v)?[v,...l]:l)].map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x)}</option>`).join("");
+function deuxClics(b, fn){ b.onclick=()=>{ if(b.dataset.arme){ fn(); } else { b.dataset.arme=1; const t=b.textContent; b.textContent="Confirmer ?"; setTimeout(()=>{ delete b.dataset.arme; b.textContent=t; },4000); } }; }
+
+/* ================= Droits (affichage) ================= */
+const estSDCIRE = ()=>!!S.moi && S.moi.Profil==="SDCIRE";
+const voitEquilibre = ()=>!!S.moi && !!S.moi.Equilibre;
+const peutCreer = ()=>!!S.moi;
+function peutModifier(a){ if(!S.moi) return false; if(estSDCIRE()) return true;
+  if(S.moi.Profil==="Préfectoral") return a.Auteur===S.email || a.Service===S.moi.Service;
+  return a.Service===S.moi.Service; }
+
+/* ================= Conflits ================= */
+const active = a=>a.Statut!=="Annulée" && a.Statut!=="Reportée";
+function creneau(a){ const d=fromGristDate(a.DateDebut), f=fromGristDate(a.DateFin)||d, h=a.HeureDebut||"00:00";
+  let k=a.HeureFin||""; if(!k || k<=h) k = String(Math.min(23,Number(h.slice(0,2))+1)).padStart(2,"0")+h.slice(2);
+  return {d,f,h,k}; }
+function chevauche(a,b){ const x=creneau(a), y=creneau(b); return x.d<=y.f && y.d<=x.f && x.h<y.k && y.h<x.k; }
+function conflits(a){ if(!active(a)||!a.DateDebut) return {horaire:[], corps:[], qui:[]};
+  const h=S.actions.filter(b=>b.id!==a.id && active(b) && b.DateDebut && chevauche(a,b)), moi=multi(a.Corps), qui=new Set(), c=[];
+  h.forEach(b=>{ const commun=multi(b.Corps).filter(x=>moi.includes(x)); if(commun.length){ c.push(b); commun.forEach(x=>qui.add(x)); } });
+  return {horaire:h, corps:c, qui:[...qui]}; }
+function proches(a){ if(!a.DateDebut) return [];
+  const d=fromGristDate(a.DateDebut);
+  return S.actions.filter(b=>b.id!==a.id && active(b) && b.DateDebut && !chevauche(a,b)).filter(b=>{ const e=fromGristDate(b.DateDebut);
+    const jours=Math.abs(date(d)-date(e))/864e5; return (jours===0 && a.Commune && b.Commune===a.Commune) || (jours<=3 && a.Theme && b.Theme===a.Theme); }); }
+const abrege = c=>c.replace("Sous-préfet de ","SP ").replace("Secrétaire général","SG").replace("Directrice de cabinet","Dircab");
+function alerteTexte(a){ const c=conflits(a); const t=[]; if(c.horaire.length) t.push("⚠ Conflit d’horaire"); c.qui.forEach(q=>t.push("⚠ "+abrege(q)+" 2 fois")); return t; }
+
+/* ================= Grist ================= */
+const T = {actions:"PL_Actions", suivi:"PL_Suivi", users:"PL_Utilisateurs", services:"PL_Services", listes:"PL_Listes", objectifs:"PL_Objectifs", connexions:"PL_Connexions"};
+const col = (id,type,extra)=>Object.assign({id, type:type||"Text", isFormula:false, label:id}, extra||{});
+const SCHEMA = {
+  PL_Utilisateurs:[col("Email"),col("Nom"),col("Service"),col("Profil"),col("Equilibre","Bool")],
+  PL_Services:[col("Nom")],
+  PL_Actions:[col("Titre"),col("DateDebut","Date"),col("HeureDebut"),col("DateFin","Date"),col("HeureFin"),col("Service"),col("Associes"),col("Commune"),col("Theme"),col("Statut"),col("Objectif"),col("Public"),col("ObjectifCom"),col("Corps"),col("Resultat"),col("Auteur","Text",{formula:"user.Email"}),col("MajLe","Numeric"),col("Cle")],
+  PL_Suivi:[col("Action","Int"),col("Mission"),col("OIM"),col("ObjectifCom"),col("ObjectifTerritorial"),col("Description"),col("Public"),col("Levier"),col("Budget","Numeric"),col("Indicateurs"),col("Resultats"),col("Validee","Bool"),col("Copie"),col("Export"),col("Cle")],
+  PL_Listes:[col("Liste"),col("Valeur")],
+  PL_Objectifs:[col("Annee","Int"),col("Theme"),col("Part","Numeric")],
+  PL_Connexions:[col("Jeton"),col("Email","Text",{formula:"user.Email"})]
+};
+async function apply(a){ return grist.docApi.applyUserActions(a); }
+async function lire(table){ try{ const r=await grist.docApi.fetchTable(table); return (r.id||[]).map((id,i)=>{ const o={id}; Object.keys(r).forEach(k=>{ if(k!=="id") o[k]=r[k][i]; }); return o; }); }catch(e){ return []; } }
+async function ajouter(t, champs){ const r=await apply([['AddRecord',t,null,champs]]); return r.retValues[0]; }
+const modifier = (t,id,champs)=>apply([['UpdateRecord',t,id,champs]]);
+const supprimer = (t,id)=>apply([['RemoveRecord',t,id]]);
+async function tables(){ const t=await grist.docApi.listTables(); return t.map(x=>typeof x==="string"?x:x.tableId); }
+
+async function identifier(){
+  const jeton = Math.random().toString(36).slice(2)+Date.now().toString(36);
+  const id = await ajouter(T.connexions, {Jeton:jeton});
+  const moi = (await lire(T.connexions)).find(r=>r.id===id);
+  S.email = moi ? String(moi.Email||"").toLowerCase() : "";
+  try{ await supprimer(T.connexions, id); }catch(e){}
+}
+async function charger(){
+  const [a,s,u,sv,l,o] = await Promise.all([T.actions,T.suivi,T.users,T.services,T.listes,T.objectifs].map(lire));
+  S.actions=a; S.suivi=s; S.users=u; S.services=sv; S.listes=l; S.objectifs=o;
+  S.listesSig = l.filter(r=>/^SIG_/.test(r.Liste)).map(r=>({id:r.id, fields:{Liste:r.Liste.slice(4), Valeur:r.Valeur}}));
+  S.moi = u.find(x=>String(x.Email||"").trim().toLowerCase()===S.email) || null;
+}
+async function actualiser(){ await charger(); rendre(); }
+
+/* ================= Installation et droits (propriétaire du document) ================= */
+async function installer(){
+  const existantes = await tables(), actes=[];
+  for(const [t,cols] of Object.entries(SCHEMA)){
+    if(!existantes.includes(t)) actes.push(['AddTable', t, cols]);
+    else { const r = await grist.docApi.fetchTable(t); cols.filter(c=>!(c.id in r)).forEach(c=>actes.push(['AddColumn',t,c.id,c])); }
+  }
+  if(actes.length) await apply(actes);
+  await identifier(); await charger();
+  if(!S.email) throw new Error("Adresse électronique introuvable.");
+  if(!S.services.length) await apply(SERVICES_DEF.map(n=>['AddRecord',T.services,null,{Nom:n}]));
+  if(!S.moi) await ajouter(T.users, {Email:S.email, Nom:"", Service:"SDCIRE", Profil:"SDCIRE", Equilibre:true});
+  await charger();
+}
+const INSCRIT = 'user.Agent.Profil in ["Service", "Préfectoral", "SDCIRE"]';
+const ADMIN = 'user.Access == OWNER or user.Agent.Profil == "SDCIRE"';
+function regles(){
+  const tout = [ADMIN,"+CRUD"], rien = ["","-CRUD"], lecture = [INSCRIT,"+R"];
+  const serv = 'user.Agent.Profil == "Service"', pref = 'user.Agent.Profil == "Préfectoral"';
+  return [
+    ["PL_Actions","*",[tout, lecture,
+      [`(${serv} or ${pref}) and newRec.Service == user.Agent.Service`, "+C"],
+      [`(${serv} or ${pref}) and rec.Service == user.Agent.Service and newRec.Service == user.Agent.Service`, "+U"],
+      [`${pref} and rec.Auteur == user.Email and newRec.Auteur == rec.Auteur`, "+U"],
+      [`(${serv} or ${pref}) and rec.Service == user.Agent.Service`, "+D"],
+      [`${pref} and rec.Auteur == user.Email`, "+D"], rien]],
+    ["PL_Actions","Associes,MajLe",[[INSCRIT,"+RU"]]],
+    ["PL_Suivi","*",[tout, rien]],
+    ["PL_Utilisateurs","*",[tout, ["rec.Email == user.Email","+R"], rien]],
+    ["PL_Services","*",[tout, lecture, rien]],
+    ["PL_Listes","*",[tout, lecture, rien]],
+    ["PL_Objectifs","*",[['user.Access == OWNER or user.Agent.Equilibre == True',"+CRUD"], rien]],
+    ["PL_Connexions","*",[["rec.Email == user.Email","+RD"], ["","+C-RUD"]]]
+  ];
+}
+async function appliquerDroits(){
+  const res = await grist.docApi.fetchTable('_grist_ACLResources'), rul = await grist.docApi.fetchTable('_grist_ACLRules');
+  const nos = res.id.filter((id,i)=>/^PL_/.test(res.tableId[i]));
+  const actes = [];
+  const vieilles = rul.id.filter((id,i)=>nos.includes(rul.resource[i]) || /"name": ?"Agent"/.test(rul.userAttributes[i]||"") || rul.memo?.[i]==="planning");
+  if(vieilles.length) actes.push(['BulkRemoveRecord','_grist_ACLRules',vieilles]);
+  if(nos.length) actes.push(['BulkRemoveRecord','_grist_ACLResources',nos]);
+  let doc = res.id.find((id,i)=>res.tableId[i]==="*" && res.colIds[i]==="*");
+  let n = -1, pos = Math.max(0, ...(rul.rulePos||[]).filter(Number.isFinite));
+  if(!doc){ doc = n--; actes.push(['AddRecord','_grist_ACLResources',doc,{tableId:"*",colIds:"*"}]); }
+  actes.push(['AddRecord','_grist_ACLRules',null,{resource:doc, rulePos:++pos, userAttributes:JSON.stringify({name:"Agent",tableId:"PL_Utilisateurs",lookupColId:"Email",charId:"Email"})}]);
+  actes.push(['AddRecord','_grist_ACLRules',null,{resource:doc, rulePos:++pos, aclFormula:"user.Access != OWNER", permissionsText:"-S", memo:"planning"}]);
+  regles().forEach(([t,cols,l])=>{
+    const r = n--; actes.push(['AddRecord','_grist_ACLResources',r,{tableId:t,colIds:cols}]);
+    l.forEach(([f,p])=>actes.push(['AddRecord','_grist_ACLRules',null,{resource:r, rulePos:++pos, aclFormula:f, permissionsText:p}]));
+  });
+  await apply(actes);
+}
+async function droitsPoses(){ try{ const r=await grist.docApi.fetchTable('_grist_ACLResources'); return r.tableId.includes("PL_Actions"); }catch(e){ return null; } }
+
+/* ===== Ligne SIG (mêmes règles que le pilotage) ===== */
+function sigListe(nom){
+  const v = STATE.listesSig.filter(r=>r.fields.Liste===nom).map(r=>r.fields.Valeur).filter(Boolean);
+  const perime = (nom==="Mission" && v.some(x=>/^Mission \d/.test(x))) || (nom==="Levier" && v.includes("Earned_Partenariats")) || (nom==="OIM" && v.some(x=>/^OIM \d/.test(x)));
+  return v.length && !perime ? v : (SIG_DEFAUTS[nom]||[]);
+}
+const SIG_COLS = [
+  {id:"Nom", label:"Nom de l'activation", type:"text"},
+  {id:"DateDebut", label:"Date de début", type:"date"},
+  {id:"DateFin", label:"Date de fin", type:"date"},
+  {id:"Mission", label:"Mission essentielle", type:"one", liste:"Mission"},
+  {id:"OIM", label:"Objet interministériel", type:"one", liste:"OIM"},
+  {id:"ObjectifCom", label:"Objectif de communication", type:"one", liste:"ObjectifCom"},
+  {id:"ObjectifTerritorial", label:"Objectif territorial", type:"long"},
+  {id:"Description", label:"Description de l'action", type:"long"},
+  {id:"Public", label:"Public cible", type:"multi", liste:"Public"},
+  {id:"Levier", label:"Levier", type:"one", liste:"Levier"},
+  {id:"Service", label:"Service pilote", type:"multi", liste:"Service"},
+  {id:"Budget", label:"Budget (€)", type:"number"},
+  {id:"Realise", label:"Statut : action réalisée", type:"bool"},
+  {id:"Indicateurs", label:"Indicateurs de performance", type:"long"},
+  {id:"Resultats", label:"Résultats et retombées", type:"long"}
+];
+const SIG_LISTES = {Mission:"Missions essentielles", OIM:"Objets interministériels (OIM)", ObjectifCom:"Objectifs de communication", Public:"Publics cibles", Levier:"Leviers", Service:"Services pilotes"};
+const SIG_DEFAUTS = {
+  Mission:["1. Organiser le fonctionnement du pays", "2. Protéger les citoyens", "3. Accompagner efficacement les citoyens", "4. Consolider le pays et préparer l'avenir", "5. Favoriser une économie forte et durable pour le pays", "6. Défendre et promouvoir la France", "Dérogation", "Exception"],
+  OIM:["1A_engagement_citoyen","1B_simplification","2A_securite_routiere","2B_securite_du_quotidien","2C_prevention_et_sante_publique","2D_vss_et_violences_intrafamiliales","2E_majorite_numerique","2F_narcotrafics","2G_sante_mentale","2H_chaque geste compte","3A_france_sante","3B_petite_enfance","3C_allocation_sociale_unique","4A_egalite_femmes_et_hommes","4B_relance_logement","4C_plan_electrification","4D_aide_a_mourir","5A_lutte_fraude","5B_metiers_d_avenir","6A_rearmement_francais","6B_attractivite_economique","6C_service_national","6D_la_reserve"],
+  ObjectifCom:["Attribution","Compréhension","Mémorisation"],
+  Levier:["Earned_Colloques_Conférences_scientifiques_académiques", "Earned_Evenements", "Earned_Influence", "Earned_Retombées Presse (CP, DP, Conférence de presse)", "Owned_Applications mobile", "Owned_Collaborations", "Owned_CRM", "Owned_Partenariats", "Owned_Réseau digital", "Owned_Réseau physique", "Owned_Réseaux sociaux", "Owned_Site internet", "Paid_Influence", "Paid_Média", "Paid_Opérations spéciales", "Paid_Partenariats"],
+  // Listes relevées sur captures, incomplètes (public : jusqu'à « Futurs parents » ; services : jusqu'à « DRDFE »).
+  Public:["Acteurs de l'enseignement supérieur", "Acteurs de la construction", "Acteurs de la mobilité", "Adultes (35-55 ans)", "Agents publics", "Agriculteurs / Exploitants agricoles", "Apprentis", "Associations", "Associations d'aide aux victimes", "Automobilistes", "Autres", "Bailleurs sociaux", "Bénéficiaires des aides publiques", "Chambres consulaires", "Chasseurs", "Chefs d'établissement", "Citoyens en difficultés ou vivant un changement de situation", "Collectivités territoriales", "Collégiens", "Commerçants / Artisans", "Communautés de communes", "Communes", "Conseil départemental", "Conseil régional", "Contribuables", "Cyclistes", "Demandeurs d'asile / Réfugiés", "Demandeurs d'emploi", "Diplômés", "Dirigeants d'entreprise", "Dirigeants de TPE/PME, entreprises", "Électeurs", "Élus locaux", "Employeurs", "Enfants", "Enfants en primaire", "Enseignants / Personnels éducatifs", "Entreprises / Acteurs économiques", "Établissements recevant du public (ERP)", "Établissements scolaires", "Étudiants (18-25 ans)", "Familles", "Familles et entourage", "Familles et parents", "Femmes", "Femmes victimes et leur entourage", "France Services", "France Travail", "Futurs étudiants", "Futurs parents"],
+  Service:["ADEME", "ADIL", "ADT - Agence départementale du tourisme", "AFPA", "Agence de l'eau", "ANAH - Agence nationale de l'habitat", "ANCT", "Archives départementales", "ARS", "Autres", "Banque de France", "Banque des territoires", "Bpifrance", "CAF", "CCI - Chambre du commerce et de l'industrie", "CIRFA", "CMA - Chambre des métiers et de l'artisanat", "DAAF", "DAC", "DDETS", "DDFiP", "DDI", "DDPN - Police", "DDPP", "DDT", "DDTM", "DEALM", "Défenseur des droits", "DGA", "DGDDI", "DGP", "DGSRC", "DGTM", "DIR", "DIRM", "DIRMSA", "DISP - Direction interrégionale des services pénitentiaires", "DJCS", "DMD", "DML", "DRAAC", "DRAAF", "DRAC", "DRAJES", "DRDFE"]
+};
+// Numéro d'OIM (1 à 23, celui de la veille et des imports) → libellé exact du SIG. La mission est le premier chiffre du libellé.
+const SIG_OIM_CODES = ["1A_engagement_citoyen","1B_simplification","2A_securite_routiere","2B_securite_du_quotidien","2C_prevention_et_sante_publique","2D_vss_et_violences_intrafamiliales","2E_majorite_numerique","2F_narcotrafics","2G_sante_mentale","2H_chaque geste compte","3A_france_sante","3B_petite_enfance","3C_allocation_sociale_unique","4A_egalite_femmes_et_hommes","4B_relance_logement","4C_plan_electrification","4D_aide_a_mourir","5A_lutte_fraude","5B_metiers_d_avenir","6A_rearmement_francais","6B_attractivite_economique","6C_service_national","6D_la_reserve"];
+function sigOimCode(v){ const m = /^(?:OIM *)?(\d{1,2})(?![0-9A-Z])/i.exec(String(v||"").trim()); return m ? (SIG_OIM_CODES[m[1]-1]||String(v)) : String(v||""); }
+function sigMissionDe(oim){ const m = /^([1-6])[A-H]_/.exec(sigOimCode(oim)); return m ? Number(m[1]) : 0; }
+// L'OIM commande la mission (sauf « Dérogation » et « Exception »).
+function sigMissionCoherente(mission, oim){
+  const n = sigMissionDe(oim);
+  return n && !/^(D[ée]rogation|Exception)$/i.test(mission||"") ? SIG_DEFAUTS.Mission[n-1] : mission;
+}
+const SIG_ENVELOPPE = 24000; // enveloppe 2027 par département, dédiée à la promotion des OIM
+
+
+function sigMulti(v){ return String(v||"").split("\n").map(x=>x.trim()).filter(Boolean); }
+function sigFormatDate(){ try{ return localStorage.getItem("sigFormatDate") || "fr"; }catch(e){ return "fr"; } }
+
+
+// Lignes déjà créées avec les anciens libellés.
+function sigActuel(k, v){
+  const m = k==="Mission" && /^Mission (\d)/.exec(v||"");
+  if(m) return SIG_DEFAUTS.Mission[m[1]-1];
+  if(k==="OIM") return sigOimCode(v);
+  return k==="Levier" ? String(v||"").replace(/^Earned_(Partenariats|Collaborations)$/,"Owned_$1") : v;
+}
+function sigCellule(col, f){
+  let v = sigActuel(col.id, f[col.id]);
+  if(col.id==="Mission") v = sigMissionCoherente(v, f.OIM);
+  if(col.type==="date"){
+    const iso = fromGristDate(v);
+    v = !iso ? "" : (sigFormatDate()==="iso" ? iso : iso.split("-").reverse().join("/"));
+  } else if(col.type==="bool"){
+    v = v ? "true" : "false";
+  } else if(col.type==="multi"){
+    v = sigMulti(v).map(x=>/[,"]/.test(x) ? '"'+x.replace(/"/g,'""')+'"' : x).join(",");
+  }
+  v = String(v??"").replace(/[\t\r\n]+/g," ").trim();
+  return v.startsWith('"') ? '"'+v.replace(/"/g,'""')+'"' : v;
+}
+function sigLigne(f){ return SIG_COLS.map(c=>sigCellule(c,f)).join("\t"); }
+
+function sigManquants(f){
+  const facultatifs = ["Realise","Budget","Resultats"];
+  const m = SIG_COLS.filter(c=>!facultatifs.includes(c.id) && !f[c.id]).map(c=>c.label);
+  if(f.Budget===null || f.Budget===undefined || f.Budget==="") m.push("Budget (0 si gratuit)");
+  if(f.Realise && !f.Resultats) m.push("Résultats et retombées");
+  return m;
+}
+
+
+/* Propositions de mission et d'OIM : repérage de mots-clés, dans le navigateur (aucun envoi extérieur).
+   Le rattachement OIM → mission est celui des listes du SIG. */
+const SIG_OIM_REGLES = [[1, 1, "vote,election,electora,scrutin,citoyen,civique,benevol,inscription sur les listes"], [2, 1, "simplification,simplifier,demarches administratives"], [3, 2, "securite routiere,route,routier,accident de la route,vitesse,alcool au volant,conducteur,motard,trottinette"], [4, 2, "securite du quotidien,delinquance,police,gendarmerie,cambriolage,incivilite,tranquillite"], [5, 2, "prevention sante,sante publique,vaccin,depistage,canicule,epidemie,tabac,octobre rose,moustique"], [6, 2, "violences,sexiste,sexuel,intrafamilial,vif,feminicide,3919"], [7, 2, "majorite numerique,ecran,pass culture,deconnexion"], [8, 2, "narcotrafic,stupefiant,drogue,trafic de"], [9, 2, "sante mentale,mal etre,psychologique,suicide"], [10, 2, "environnement,ecogeste,chaque geste,dechet,biodiversite,economies d'eau,secheresse,debroussaill"], [11, 3, "france sante,acces aux soins,desert medical,maison de sante,medecin"], [12, 3, "petite enfance,creche,assistante maternelle,garde d'enfant"], [13, 3, "allocation sociale unique,rsa,prime d'activite,aides au logement"], [14, 4, "egalite,droits des femmes,8 mars,parite"], [15, 4, "logement,habitat,bailleur,construction de logements"], [16, 4, "electrification,electrique,decarbon,borne de recharge,pompe a chaleur"], [17, 4, "aide a mourir,fin de vie"], [18, 5, "fraude,douan,travail dissimule"], [19, 5, "metier,apprentissage,formation professionnelle,orientation,recrutement"], [20, 6, "rearmement,defense nationale,armee,militaire,champ de tir"], [21, 6, "attractivite,entreprise,investissement,industri,export,tourisme,emploi"], [22, 6, "service national,service militaire volontaire"], [23, 6, "reserve operationnelle,reserviste,effectifs de la reserve"]]; // [numéro OIM, numéro de mission, mots-clés]
+const SIG_MISSION_MOTS = {1:"ceremonie,commemor,election,democrati,memoire,14 juillet",2:"incendie,feu,inondation,crise,risque,secours,protection,securite,vigilance",
+  3:"france services,service public,usager,guichet,demarche",4:"jeunesse,ecole,lycee,transition,climat,patrimoine,culture",
+  5:"economie,agricole,agriculture,commerce,artisan",6:"international,europe,defense,frontalier"};
+function sigNorm(t){ return " "+String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ")+" "; }
+// Mot entier (avec pluriel) ; les radicaux longs acceptent une terminaison libre.
+function sigTrouve(texte, mots){
+  return mots.split(",").filter(m=>{
+    const k = sigNorm(m).trim();
+    const fin = ["electora","benevol","decarbon","industri","debroussaill","simplifi","commemor","democrati","douan"].includes(k) ? "" : "(s|x|e|es)? ";
+    return new RegExp(" "+k+fin).test(texte);
+  });
+}
+function sigProposer(texte){
+  const t = sigNorm(texte);
+  const oim = SIG_OIM_REGLES.map(([n,m,mots])=>({n, m, mots:sigTrouve(t,mots)})).filter(x=>x.mots.length)
+    .sort((a,b)=>b.mots.length-a.mots.length).slice(0,3);
+  const scores = {};
+  oim.forEach((x,i)=>{ scores[x.m] = (scores[x.m]||0) + x.mots.length*2 + (i===0?1:0); });
+  Object.entries(SIG_MISSION_MOTS).forEach(([m,mots])=>{ const n = sigTrouve(t,mots).length; if(n) scores[m] = (scores[m]||0)+n; });
+  const missions = Object.keys(scores).sort((a,b)=>scores[b]-scores[a]).slice(0,2).map(Number);
+  return {oim, missions};
+}
+/* ================= Affichage général ================= */
+function onglets(){
+  const o=[["planning","Planning"],["actions","Actions"]];
+  if(estSDCIRE()) o.push(["sig","Export SIG"]);
+  if(voitEquilibre()) o.push(["equilibre","Équilibre"]);
+  if(estSDCIRE()) o.push(["param","Paramètres"]);
+  return o;
+}
+function rendre(){
+  if(!S.moi){ $('#qui').textContent = S.email; $('#nouvelle').hidden=true; $('nav').innerHTML="";
+    $('main').innerHTML = `<div class="card"><h2>Accès à ouvrir</h2><p>Votre adresse <b>${esc(S.email||"(inconnue)")}</b> n’est pas encore inscrite dans le planning. Transmettez-la au SDCIRE.</p></div>`; return; }
+  if(!onglets().some(o=>o[0]===S.onglet)) S.onglet="planning";
+  $('#qui').textContent = `Connecté : ${S.moi.Service} · ${S.email}`;
+  $('#nouvelle').hidden = false;
+  $('nav').innerHTML = onglets().map(([k,l])=>`<button data-o="${k}" class="${k===S.onglet?'on':''}">${l}</button>`).join("");
+  $$('nav button').forEach(b=>b.onclick=()=>{ S.onglet=b.dataset.o; rendre(); });
+  ({planning:vuePlanning, actions:vueActions, sig:vueSig, equilibre:vueEquilibre, param:vueParam})[S.onglet]($('main'));
+}
+const filtrees = ()=>S.actions.filter(a=>(!S.fService||a.Service===S.fService||multi(a.Associes).includes(S.fService)) && (!S.fCommune||a.Commune===S.fCommune)
+  && (!S.fTheme||a.Theme===S.fTheme) && (!S.fStatut||a.Statut===S.fStatut))
+  .sort((a,b)=>(a.DateDebut||0)-(b.DateDebut||0) || String(a.HeureDebut).localeCompare(String(b.HeureDebut)));
+function filtre(k, l, vide){ return `<select data-f="${k}" aria-label="${esc(vide)}">${options(l,S[k],vide)}</select>`; }
+function brancherFiltres(m){ $$('[data-f]',m).forEach(e=>e.onchange=()=>{ S[e.dataset.f]=e.value; rendre(); }); $$('[data-id]',m).forEach(e=>e.onclick=()=>fiche(Number(e.dataset.id))); }
+
+function carte(a, avecDate){
+  const al=alerteTexte(a), cls = al.length?"conflit":!active(a)?"off":a.Statut==="Confirmée"?"conf":a.Statut==="Réalisée"?"real":"";
+  const d=fromGristDate(a.DateDebut), f=fromGristDate(a.DateFin);
+  const quand = avecDate ? court(d)+(f&&f!==d?" – "+court(f):"")+" · "+heure(a.HeureDebut) : heure(a.HeureDebut)+(f&&f!==d?" (jusqu’au "+court(f)+")":"");
+  return `<button class="ev ${cls}" data-id="${a.id}" title="${esc(a.Titre+" · "+a.Service+(a.Commune?" · "+a.Commune:"")+" · "+a.Statut)}"><b>${esc(quand)}</b>${esc(a.Titre)}<br>${esc(a.Service)}<span class="cp">${esc(multi(a.Corps).map(abrege).join(", "))}</span>${al.map(x=>`<span class="al">${esc(x)}</span>`).join("")}</button>`;
+}
+function bandeauConflits(l){
+  const c=l.filter(a=>alerteTexte(a).length);
+  if(!c.length) return "";
+  return `<div class="alert"><b>⚠ ${c.length} action(s) en conflit :</b> ${c.slice(0,8).map(a=>`<button class="btn gray small" data-id="${a.id}">${esc(court(fromGristDate(a.DateDebut))+" · "+a.Titre)}</button>`).join(" ")}${c.length>8?" …":""}</div>`;
+}
+function vuePlanning(m){
+  if(!S.lundi) S.lundi = lundiDe(aujourdhui());
+  const l = filtrees().filter(a=>a.DateDebut);
+  const titre = S.vue==="annee" ? S.annee : S.vue==="semestre" ? (S.semestre?"Juillet – décembre ":"Janvier – juin ")+S.annee : `${court(S.lundi)} – ${court(plus(S.lundi,41))} ${date(plus(S.lundi,41)).getUTCFullYear()}`;
+  const entre = (d,f)=>l.filter(a=>fromGristDate(a.DateDebut)<=f && (fromGristDate(a.DateFin)||fromGristDate(a.DateDebut))>=d);
+  let corpsVue="", visibles=[];
+  if(S.vue==="annee"){
+    visibles = entre(S.annee+"-01-01", S.annee+"-12-31");
+    const lignes = S.groupe==="Theme" ? themes() : nomsServices();
+    corpsVue = `<div class="scroll"><table class="year"><tr><th>${S.groupe==="Theme"?"Thème":"Service"}</th>${MOIS.map(x=>`<th>${x}</th>`).join("")}</tr>${lignes.map(g=>`<tr><td><b>${esc(g)}</b></td>${MOIS.map((x,i)=>{
+      const p=S.annee+"-"+String(i+1).padStart(2,"0");
+      return `<td>${visibles.filter(a=>a[S.groupe]===g && fromGristDate(a.DateDebut).startsWith(p)).map(a=>carte(a,true)).join("")}<button class="plus" data-d="${p}-01" data-g="${esc(g)}" aria-label="Ajouter">+</button></td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  } else if(S.vue==="semestre"){
+    const mois=[0,1,2,3,4,5].map(i=>S.semestre+i);
+    visibles = entre(S.annee+"-"+String(S.semestre+1).padStart(2,"0")+"-01", S.annee+"-"+String(S.semestre+6).padStart(2,"0")+"-31");
+    corpsVue = `<div class="scroll"><div class="months">${mois.map(i=>{ const p=S.annee+"-"+String(i+1).padStart(2,"0");
+      return `<div class="card" style="padding:10px"><h2 style="text-transform:capitalize">${MOIS[i]}</h2>${visibles.filter(a=>fromGristDate(a.DateDebut).startsWith(p)).map(a=>carte(a,true)).join("")}<button class="plus" data-d="${p}-01">+ Ajouter</button></div>`; }).join("")}</div></div>`;
+  } else {
+    visibles = entre(S.lundi, plus(S.lundi,41));
+    corpsVue = `<div class="scroll"><table class="weeks"><tr>${JOURS.map(j=>`<th>${j}</th>`).join("")}</tr>${[0,1,2,3,4,5].map(s=>`<tr>${[0,1,2,3,4,5,6].map(j=>{
+      const d=plus(S.lundi,s*7+j);
+      const duJour=visibles.filter(a=>fromGristDate(a.DateDebut)<=d && (fromGristDate(a.DateFin)||fromGristDate(a.DateDebut))>=d);
+      return `<td class="${j>4?'we':''} ${d===aujourdhui()?'today':''}"><div class="d">${court(d)}</div>${duJour.map(a=>carte(a,false)).join("")}<button class="plus" data-d="${d}" aria-label="Ajouter le ${court(d)}">+</button></td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  }
+  m.innerHTML = `<div class="bar"><span class="seg">${[["annee","Année"],["semestre","6 mois"],["semaines","6 semaines"]].map(([k,x])=>`<button data-v="${k}" class="${S.vue===k?'on':''}">${x}</button>`).join("")}</span>
+    <button class="btn gray" data-n="-1" aria-label="Précédent">‹</button><b>${titre}</b><button class="btn gray" data-n="1" aria-label="Suivant">›</button><button class="btn gray" data-n="0">Aujourd’hui</button><span class="grow"></span>
+    ${S.vue==="annee"?`<select id="grp"><option value="Theme">Grouper par thème</option><option value="Service" ${S.groupe==="Service"?'selected':''}>Grouper par service</option></select>`:""}
+    ${filtre("fService",nomsServices(),"Service : tous")}${filtre("fCommune",TOUTES_COMMUNES,"Commune : toutes")}</div>${bandeauConflits(visibles)}${corpsVue}
+    <p class="muted">« + » crée une action à cet endroit. Bleu : confirmée · gris : envisagée · trait bleu : réalisée · orange : conflit.</p>`;
+  $$('[data-v]',m).forEach(b=>b.onclick=()=>{ S.vue=b.dataset.v; rendre(); });
+  $$('[data-n]',m).forEach(b=>b.onclick=()=>{ const n=Number(b.dataset.n);
+    if(!n){ S.annee=Number(aujourdhui().slice(0,4)); S.semestre=Number(aujourdhui().slice(5,7))<=6?0:6; S.lundi=lundiDe(aujourdhui()); }
+    else if(S.vue==="annee") S.annee+=n;
+    else if(S.vue==="semestre"){ if(S.semestre===(n>0?6:0)) S.annee+=n; S.semestre=S.semestre?0:6; }
+    else S.lundi=plus(S.lundi,n*42);
+    rendre(); });
+  const g=$('#grp',m); if(g) g.onchange=()=>{ S.groupe=g.value; rendre(); };
+  $$('.plus',m).forEach(b=>b.onclick=()=>fiche(null, Object.assign({DateDebut:toGristDate(b.dataset.d)}, b.dataset.g?{[S.groupe]:b.dataset.g}:{})));
+  brancherFiltres(m);
+}
+
+function vueActions(m){
+  const q = S.fTexte.toLowerCase();
+  const l = filtrees().filter(a=>fromGristDate(a.DateDebut).startsWith(String(S.annee)) && (!q || (a.Titre+" "+a.Objectif).toLowerCase().includes(q)));
+  m.innerHTML = `<div class="bar"><select id="an">${options([S.annee-1,S.annee,S.annee+1].map(String),String(S.annee))}</select>${filtre("fService",nomsServices(),"Service : tous")}${filtre("fTheme",themes(),"Thème : tous")}${filtre("fCommune",TOUTES_COMMUNES,"Commune : toutes")}${filtre("fStatut",STATUTS,"Statut : tous")}
+    <input id="rech" type="search" placeholder="Rechercher" value="${esc(S.fTexte)}"><span class="grow"></span>${estSDCIRE()?'<button class="btn sec" id="coller">Coller une liste</button>':''}</div>${bandeauConflits(l)}
+    <div class="scroll"><table><tr><th>Date et heure</th><th>Action</th><th>Service</th><th>Commune</th><th>Thème</th><th>Corps préfectoral</th><th>Statut</th><th>Alertes</th></tr>${l.map(a=>{
+      const d=fromGristDate(a.DateDebut), f=fromGristDate(a.DateFin), al=alerteTexte(a);
+      return `<tr class="click" data-id="${a.id}"><td>${court(d)}${f&&f!==d?" – "+court(f):""}<br><span class="muted">${heure(a.HeureDebut)} – ${heure(a.HeureFin)}</span></td><td><b>${esc(a.Titre)}</b></td><td>${esc(a.Service)}</td><td>${esc(a.Commune)}</td><td>${esc(a.Theme)}</td><td>${esc(multi(a.Corps).map(abrege).join(", "))}</td><td><span class="chip ${a.Statut==="Confirmée"||a.Statut==="Réalisée"?'info':''}">${esc(a.Statut)}</span></td><td>${al.map(x=>`<span class="chip warn">${esc(x)}</span>`).join(" ")}</td></tr>`; }).join("") || '<tr><td colspan="8" class="muted">Aucune action.</td></tr>'}</table></div><p class="muted">${l.length} action(s)</p>`;
+  $('#an',m).onchange=e=>{ S.annee=Number(e.target.value); rendre(); };
+  const r=$('#rech',m); r.onchange=()=>{ S.fTexte=r.value; rendre(); };
+  const c=$('#coller',m); if(c) c.onclick=colleListe;
+  brancherFiltres(m);
+}
+function fenetre(html){ const bg=document.createElement('div'); bg.className='modal-bg'; bg.innerHTML=`<div class="modal" role="dialog" aria-modal="true"><span class="close" title="Fermer">✕</span>${html}</div>`; document.body.appendChild(bg); $('.close',bg).onclick=()=>bg.remove(); return bg; }
+
+function colleListe(){
+  const bg=fenetre(`<h2>Coller une liste d’actions</h2><p class="muted">Une action par ligne : date (JJ/MM/AAAA), tabulation ou point-virgule, titre, puis éventuellement le service. Elles sont créées « Envisagée », à compléter.</p>
+    <textarea id="txt" style="width:100%;min-height:200px"></textarea><p><button class="btn" id="ok">Créer</button></p>`);
+  $('#ok',bg).onclick=async()=>{
+    const lignes=multi($('#txt',bg).value), actes=[], rejets=[];
+    lignes.forEach(x=>{ const [d,t,sv]=x.split(/\t|;/).map(v=>(v||"").trim()); const r=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d);
+      const jour = r ? `${r[3]}-${r[2].padStart(2,"0")}-${r[1].padStart(2,"0")}` : "";
+      if(!jour || isNaN(date(jour)) || !t){ rejets.push(x); return; }
+      actes.push(['AddRecord',T.actions,null,{Titre:t, DateDebut:toGristDate(jour), DateFin:toGristDate(jour), HeureDebut:"09:00", HeureFin:"10:00", Service:sv||S.moi.Service, Statut:"Envisagée", MajLe:Date.now()/1000, Cle:nouvelleCle()}]); });
+    try{ if(actes.length) await apply(actes); bg.remove(); await actualiser(); toast(`${actes.length} action(s) créée(s).${rejets.length?" Lignes non comprises : "+rejets.length:""}`, !!rejets.length); }
+    catch(e){ toast(e.message,true); }
+  };
+}
+
+/* ================= Fiche action ================= */
+function fiche(id, pre){
+  const a0 = id ? S.actions.find(x=>x.id===id) : Object.assign({Service:S.moi.Service, Statut:"Envisagée", HeureDebut:"10:00", HeureFin:"11:00", DateFin:pre&&pre.DateDebut}, pre||{});
+  if(!a0) return;
+  const edit = id ? peutModifier(a0) : peutCreer(), dis = edit?"":"disabled";
+  const libre = estSDCIRE(); // le SDCIRE saisit pour n'importe quel service
+  const v=a0, d=fromGristDate(v.DateDebut), f=fromGristDate(v.DateFin)||d;
+  const champ=(nom,label,contenu,cls)=>`<div class="f ${cls||''}"><label for="${nom}">${label}</label>${contenu}</div>`;
+  const sel=(nom,l,val,vide)=>`<select id="${nom}" ${dis}>${options(l,val,vide)}</select>`;
+  const coches=(nom,l,val,off)=>`<div class="checks" id="${nom}">${[...new Set([...l,...val])].map(x=>`<label><input type="checkbox" value="${esc(x)}" ${val.includes(x)?'checked':''} ${off?'disabled':''}> ${esc(x)}</label>`).join("")}</div>`;
+  const heures = h=>`${HEURES.map(x=>`<option value="${x}" ${x===h?'selected':''}>${heure(x)}</option>`).join("")}`;
+  const associeMoi = id && !edit;
+  const bg=fenetre(`<h2>${id?(edit?"Modifier l’action":"Action de "+esc(v.Service)):"Nouvelle action"}</h2><div class="grid2">
+    ${champ("Titre","Titre",`<input id="Titre" value="${esc(v.Titre)}" ${dis}>`,"span2")}
+    ${champ("DateDebut","Date de début",`<input type="date" id="DateDebut" value="${d}" ${dis}>`)}${champ("HeureDebut","Heure de début",`<select id="HeureDebut" ${dis}>${heures(v.HeureDebut)}</select>`)}
+    ${champ("DateFin","Date de fin",`<input type="date" id="DateFin" value="${f}" ${dis}>`)}${champ("HeureFin","Heure de fin",`<select id="HeureFin" ${dis}>${heures(v.HeureFin)}</select>`)}
+    ${champ("Service","Service pilote",`<select id="Service" ${libre&&edit?'':'disabled'}>${options(nomsServices(),v.Service)}</select>`)}
+    ${champ("Commune","Commune",sel("Commune",[...TOUTES_COMMUNES,"Département"],v.Commune,"— choisir —"))}
+    ${champ("Theme","Thème",sel("Theme",themes(),v.Theme,"— choisir —"))}${champ("Statut","Statut",sel("Statut",STATUTS,v.Statut))}
+    ${champ("Objectif","Objectif attendu (obligatoire, rempli par le service)",`<textarea id="Objectif" rows="3" ${dis}>${esc(v.Objectif)}</textarea>`,"span2")}
+    ${champ("Public","Public cible (liste du SIG)",sel("Public",[...sigListe("Public"),"Grand public"].filter((x,i,t)=>t.indexOf(x)===i),v.Public,"— choisir —"))}
+    ${champ("ObjectifCom","Objectif de communication (SIG)",sel("ObjectifCom",sigListe("ObjectifCom"),v.ObjectifCom,"— choisir —"))}
+    <fieldset class="span2"><legend>Corps préfectoral sollicité</legend>${coches("Corps",corps(),multi(v.Corps),!edit)}</fieldset>
+    <div class="span2" id="alertes"></div>
+    <div class="f span2"><span class="lab">Services associés</span>${coches("Associes",nomsServices().filter(s=>s!==v.Service),multi(v.Associes),!edit)}</div>
+    ${champ("Resultat","Résultat (après l’action)",`<textarea id="Resultat" rows="2" ${dis}>${esc(v.Resultat)}</textarea>`,"span2")}
+    </div><p class="muted">Aucune donnée personnelle ni détail opérationnel sensible. Un contrôle inopiné ne se saisit qu’une fois rendu public.</p>
+    <div class="bar" style="margin-top:14px">${edit?'<button class="btn" id="save">Enregistrer</button>':''}
+    ${associeMoi?`<button class="btn" id="assoc">${multi(v.Associes).includes(S.moi.Service)?"Retirer mon service":"Associer mon service"}</button>`:''}
+    <button class="btn gray" id="annuler">${edit?"Annuler":"Fermer"}</button><span class="grow"></span>
+    ${id&&estSDCIRE()?'<button class="btn sec" id="export">Exporter vers le pilotage</button>':''}${id&&edit?'<button class="btn danger" id="suppr">Supprimer</button>':''}</div>`);
+  const lireFiche=()=>({ id:id||0, Titre:$('#Titre',bg).value.trim(), DateDebut:toGristDate($('#DateDebut',bg).value), DateFin:toGristDate($('#DateFin',bg).value||$('#DateDebut',bg).value),
+    HeureDebut:$('#HeureDebut',bg).value, HeureFin:$('#HeureFin',bg).value, Service:$('#Service',bg).value, Commune:$('#Commune',bg).value, Theme:$('#Theme',bg).value, Statut:$('#Statut',bg).value,
+    Objectif:$('#Objectif',bg).value.trim(), Public:$('#Public',bg).value, ObjectifCom:$('#ObjectifCom',bg).value, Resultat:$('#Resultat',bg).value.trim(),
+    Corps:$$('#Corps input:checked',bg).map(x=>x.value).join("\n"), Associes:$$('#Associes input:checked',bg).map(x=>x.value).join("\n") });
+  const alerter=()=>{
+    const a=lireFiche(); const z=$('#alertes',bg);
+    if(!a.DateDebut){ z.innerHTML=""; return; }
+    const c=conflits(a), p=proches(a), dit=b=>`${esc(court(fromGristDate(b.DateDebut)))} à ${heure(b.HeureDebut)} : ${esc(b.Titre)} (${esc(b.Service)}${b.Commune?", "+esc(b.Commune):""})`;
+    z.innerHTML = (c.horaire.length?`<div class="alert"><b>⚠ Conflit d’horaire</b><br>${c.horaire.map(dit).join("<br>")}${c.qui.length?`<br><b>${c.qui.map(q=>esc(q)+" est sollicité(e) deux fois").join(" ; ")}</b>`:""}<br>Vous pouvez enregistrer quand même.</div>`:"")
+      + (p.length?`<div class="muted">À noter, à des dates proches : ${p.slice(0,4).map(dit).join(" · ")}</div>`:"");
+    const s=$('#save',bg); if(s) s.textContent=c.horaire.length?"Enregistrer malgré le conflit":"Enregistrer";
+  };
+  let finManuelle = !!id && f!==d;
+  $('#DateFin',bg).addEventListener('change',()=>finManuelle=true);
+  $('#DateDebut',bg).addEventListener('change',()=>{ const x=$('#DateDebut',bg).value; if(!finManuelle||$('#DateFin',bg).value<x) $('#DateFin',bg).value=x; });
+  const rang=h=>HEURES.indexOf(h);
+  let duree=Math.max(1, rang($('#HeureFin',bg).value)-rang($('#HeureDebut',bg).value)) || 4;
+  $('#HeureFin',bg).addEventListener('change',()=>{ const n=rang($('#HeureFin',bg).value)-rang($('#HeureDebut',bg).value); if(n>0) duree=n; });
+  $('#HeureDebut',bg).addEventListener('change',()=>{ $('#HeureFin',bg).value=HEURES[Math.min(HEURES.length-1, rang($('#HeureDebut',bg).value)+duree)]; });
+  bg.addEventListener('change',alerter); alerter();
+  $('#annuler',bg).onclick=()=>bg.remove();
+  const s=$('#save',bg);
+  if(s) s.onclick=async()=>{
+    const a=lireFiche(); delete a.id;
+    const manque=[["Titre","le titre"],["DateDebut","la date"],["Theme","le thème"],["Commune","la commune"],["Objectif","l’objectif attendu"],["Public","le public cible"],["ObjectifCom","l’objectif de communication"]].filter(([k])=>!a[k]).map(x=>x[1]);
+    if(manque.length){ toast("Il manque : "+manque.join(", ")+".",true); return; }
+    if(a.DateFin<a.DateDebut){ toast("La date de fin précède la date de début.",true); return; }
+    a.MajLe=Date.now()/1000; s.disabled=true;
+    try{ if(id) await modifier(T.actions,id,a); else await ajouter(T.actions,Object.assign(a,{Cle:nouvelleCle()})); bg.remove(); await actualiser(); toast("Action enregistrée."); }
+    catch(e){ s.disabled=false; toast("Enregistrement refusé : "+e.message,true); }
+  };
+  const as=$('#assoc',bg);
+  if(as) as.onclick=async()=>{ const l=multi(v.Associes), n=S.moi.Service; try{ await modifier(T.actions,id,{Associes:(l.includes(n)?l.filter(x=>x!==n):[...l,n]).join("\n")}); bg.remove(); await actualiser(); toast("Enregistré."); }catch(e){ toast(e.message,true); } };
+  const sp=$('#suppr',bg);
+  if(sp) deuxClics(sp, async()=>{ try{ const sv=suiviDe(id); if(estSDCIRE()&&sv) await supprimer(T.suivi,sv.id); await supprimer(T.actions,id); bg.remove(); await actualiser(); toast("Action supprimée."); }catch(e){ toast(e.message,true); } });
+  const ex=$('#export',bg); if(ex) ex.onclick=()=>exporterPilotage(S.actions.find(x=>x.id===id));
+}
+
+/* ================= Export vers le pilotage (SDCIRE) ================= */
+function contenuPilotage(a){
+  const d=fromGristDate(a.DateDebut), f=fromGristDate(a.DateFin)||d;
+  return {nom:a.Titre, dateReference:d, statut:"Actif", bilan:[`Planning interservices — ${court(d)}${f!==d?" au "+court(f):""}, ${heure(a.HeureDebut)} – ${heure(a.HeureFin)}`,
+    `Lieu : ${a.Commune}`,`Service pilote : ${a.Service}`,`Thème : ${a.Theme}`,`Corps préfectoral : ${multi(a.Corps).join(", ")||"non sollicité"}`,`Objectif attendu : ${a.Objectif||""}`].join("\n")};
+}
+// Grist peut redonner le numéro d'une action supprimée : la clé évite qu'une nouvelle action hérite de l'ancien suivi.
+const cleDe = id=>(S.actions.find(a=>a.id===id)||{}).Cle||"";
+const nouvelleCle = ()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36);
+const suiviDe = id=>S.suivi.find(x=>x.Action===id && (x.Cle||"")===cleDe(id));
+async function majSuivi(id, champs){ const s=suiviDe(id); if(s) await modifier(T.suivi,s.id,champs); else await ajouter(T.suivi,Object.assign({Action:id, Cle:cleDe(id)},champs)); }
+async function exporterPilotage(a){
+  const contenu=JSON.stringify([contenuPilotage(a)],null,2);
+  const lien=document.createElement('a'); lien.href=URL.createObjectURL(new Blob([contenu],{type:"application/json"})); lien.download="action-pilotage.json"; document.body.appendChild(lien); lien.click(); lien.remove();
+  try{ await majSuivi(a.id,{Export:contenu}); await charger(); toast("Fichier action-pilotage.json téléchargé : dans le pilotage, « Importer des projets (JSON) »."); }catch(e){ toast(e.message,true); }
+}
+
+/* ================= Export SIG (SDCIRE) ================= */
+const MISSION_DU_THEME = {"Sécurité":2,"Sécurité routière":2,"Santé":2,"Risques et environnement":2,"Économie et emploi":5,"Agriculture":5,"Logement":4,"Cohésion sociale":3,"Égalité et violences":4,"Éducation et jeunesse":4,"Citoyenneté et mémoire":1,"Accès aux services publics":3};
+function ligneSig(a){
+  const s=suiviDe(a.id)||{};
+  const base={Nom:a.Titre, DateDebut:a.DateDebut, DateFin:a.DateFin||a.DateDebut, Mission:s.Mission||"", OIM:s.OIM||"", ObjectifCom:s.ObjectifCom||a.ObjectifCom,
+    ObjectifTerritorial:s.ObjectifTerritorial||a.Objectif, Description:s.Description||"", Public:s.Public||a.Public, Levier:s.Levier||"", Service:a.Service,
+    Budget:s.id && s.Budget!==null ? s.Budget : "", Realise:a.Statut==="Réalisée", Indicateurs:s.Indicateurs||"", Resultats:s.Resultats||a.Resultat||""};
+  const sv=sigListe("Service").find(x=>sigNorm(x)===sigNorm(a.Service)||sigNorm(x.split(" - ")[0])===sigNorm(a.Service)); if(sv) base.Service=sv;
+  if(!s.Validee){ // propositions tant que la ligne n'est pas validée
+    const p=sigProposer([a.Titre,a.Objectif].join(" . "));
+    if(!base.OIM && !base.Mission && p.oim.length) base.OIM=SIG_OIM_CODES[p.oim[0].n-1];
+    if(!base.Mission) base.Mission=SIG_DEFAUTS.Mission[(sigMissionDe(base.OIM)||MISSION_DU_THEME[a.Theme]||p.missions[0]||1)-1];
+    if(!base.Description) base.Description=`« ${a.Titre} », action des services de l'État à ${a.Commune==="Département"?"l'échelle du département":a.Commune} (${fromGristDate(a.DateDebut).split("-").reverse().join("/")}).`;
+    if(!base.Levier) base.Levier=sigListe("Levier").find(x=>/Evenements/.test(x))||"";
+    if(!base.Indicateurs) base.Indicateurs="Nombre de participants et retombées presse";
+    if(base.Budget==="") base.Budget=0;
+  }
+  return base;
+}
+function etatSig(a){
+  const s=suiviDe(a.id);
+  if(!s||!s.Validee) return ["a","À valider","warn"];
+  if(!s.Copie) return ["p","Prête à transmettre","info"];
+  return s.Copie===sigLigne(ligneSig(a)) ? ["t","Transmise","ok"] : ["m","Modifiée depuis l’envoi","warn"];
+}
+function vueSig(m){
+  const l=S.actions.filter(a=>fromGristDate(a.DateDebut).startsWith(String(S.annee)) && active(a)).sort((a,b)=>a.DateDebut-b.DateDebut);
+  const n=k=>l.filter(a=>etatSig(a)[0]===k).length;
+  const retirees=S.actions.filter(a=>!active(a) && suiviDe(a.id)?.Copie && fromGristDate(a.DateDebut).startsWith(String(S.annee)));
+  const supprimees=S.suivi.filter(x=>x.Copie && !S.actions.some(a=>a.id===x.Action && (a.Cle||"")===(x.Cle||"")));
+  m.innerHTML=`<div class="bar"><select id="an">${options([S.annee-1,S.annee,S.annee+1].map(String),String(S.annee))}</select><span>${n("a")} à valider · ${n("p")} prête(s) · ${n("m")} à recoller · ${n("t")} transmise(s)</span><span class="grow"></span><button class="btn" id="copier">Copier les lignes cochées</button></div>
+   ${supprimees.length?`<div class="alert">Déjà transmise(s) au SIG puis supprimée(s) du planning, à retirer là-bas : ${supprimees.map(x=>esc(x.Copie.split("\t")[0])).join(", ")}.</div>`:""}
+   ${retirees.length?`<div class="alert">Déjà transmise(s) au SIG puis reportée(s) ou annulée(s), à corriger là-bas : ${retirees.map(a=>esc(a.Titre)).join(", ")}.</div>`:""}
+   <div class="scroll"><table><tr><th style="width:36px"></th><th>Date</th><th>Action</th><th>Service</th><th>Mission et objet</th><th>État</th><th></th></tr>${l.map(a=>{ const [k,lib,cls]=etatSig(a), s=ligneSig(a);
+     return `<tr><td><input type="checkbox" value="${a.id}" ${k==="p"||k==="m"?'checked':''} ${k==="a"?'disabled':''} aria-label="Cocher"></td><td>${court(fromGristDate(a.DateDebut))}</td><td><b>${esc(a.Titre)}</b></td><td>${esc(a.Service)}</td><td>${esc(s.Mission)}<br><span class="muted">${esc(s.OIM||"sans objet")}</span></td><td><span class="chip ${cls}">${lib}</span></td><td><button class="btn small sec" data-l="${a.id}">${k==="a"?"Valider":"Revoir"}</button></td></tr>`; }).join("")||'<tr><td colspan="7" class="muted">Aucune action.</td></tr>'}</table></div>
+   <p class="muted">Dans le Grist du SIG, cliquez sur la case « Nom de l’activation » d’une ligne vide, puis Ctrl+V.</p>`;
+  $('#an',m).onchange=e=>{ S.annee=Number(e.target.value); rendre(); };
+  $$('[data-l]',m).forEach(b=>b.onclick=()=>ficheSig(Number(b.dataset.l)));
+  $('#copier',m).onclick=async()=>{
+    const ch=$$('td input:checked',m).map(x=>S.actions.find(a=>a.id===Number(x.value)));
+    if(!ch.length){ toast("Cochez au moins une ligne validée.",true); return; }
+    if(!copierTexte(ch.map(a=>sigLigne(ligneSig(a))).join("\n"))) return;
+    try{ for(const a of ch) await majSuivi(a.id,{Copie:sigLigne(ligneSig(a))}); await actualiser(); toast(`${ch.length} ligne(s) copiée(s).`); }catch(e){ toast(e.message,true); }
+  };
+}
+function ficheSig(id){
+  const a=S.actions.find(x=>x.id===id), f=ligneSig(a);
+  const libres=SIG_COLS.filter(c=>!["Nom","DateDebut","DateFin","Service","Realise"].includes(c.id));
+  const champs=libres.map(c=>{
+    const v=f[c.id]; let h;
+    if(c.type==="long") h=`<textarea id="s_${c.id}" rows="2">${esc(v)}</textarea>`;
+    else if(c.type==="number") h=`<input id="s_${c.id}" type="number" min="0" step="any" value="${esc(v)}">`;
+    else h=`<select id="s_${c.id}">${options(c.id==="Public"?[...sigListe("Public"),"Grand public"].filter((x,i,t)=>t.indexOf(x)===i):sigListe(c.liste), v, "— choisir —")}</select>`;
+    return `<div class="f ${c.type==="long"?'span2':''}"><label for="s_${c.id}">${c.label}</label>${h}</div>`; }).join("");
+  const bg=fenetre(`<h2>Ligne SIG — ${esc(a.Titre)}</h2><p class="muted">${esc(court(fromGristDate(a.DateDebut)))} · ${esc(a.Service)} · ${esc(a.Commune)}. Titre, dates, service et « réalisée » viennent de la fiche action.</p><div class="grid2">${champs}</div><div class="bar" style="margin-top:14px"><button class="btn" id="val">Valider la ligne</button></div>`);
+  const mi=$('#s_Mission',bg), oi=$('#s_OIM',bg);
+  const lier=()=>{ const num=(/^([1-6])\./.exec(mi.value)||[])[1], g=oi.value; const l=sigListe("OIM").filter(x=>!num||!sigMissionDe(x)||String(sigMissionDe(x))===num); oi.innerHTML=options(l,l.includes(g)?g:"","— aucun —"); };
+  mi.onchange=lier; lier();
+  $('#val',bg).onclick=async()=>{
+    const out={Validee:true};
+    libres.forEach(c=>{ const x=$('#s_'+c.id,bg).value; out[c.id]=c.type==="number"?(x===""?0:Number(x)):x.trim(); });
+    if(!out.Mission){ toast("Choisissez la mission.",true); return; }
+    try{ await majSuivi(id,out); bg.remove(); await actualiser(); toast("Ligne validée."); }catch(e){ toast(e.message,true); }
+  };
+}
+function copierTexte(t){
+  const ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+  let ok=false; try{ ok=document.execCommand('copy'); }catch(e){} ta.remove();
+  if(!ok){ const bg=fenetre(`<h2>Copie manuelle</h2><p>Faites Ctrl+C sur le texte sélectionné.</p><textarea style="width:100%;min-height:160px" readonly>${esc(t)}</textarea>`); $('textarea',bg).select(); }
+  return ok;
+}
+
+/* ================= Équilibre ================= */
+function vueEquilibre(m){
+  const an=String(S.annee), de=y=>S.actions.filter(a=>active(a) && fromGristDate(a.DateDebut).startsWith(y));
+  const l=de(an), th=themes(), total=l.length, pct=n=>total?Math.round(100*n/total):0;
+  const obj=t=>{ const o=S.objectifs.find(x=>x.Annee===S.annee&&x.Theme===t); return o?o.Part:""; };
+  const somme=th.reduce((s,t)=>s+Number(obj(t)||0),0);
+  const nb=t=>l.filter(a=>a.Theme===t).length, maxi=Math.max(1,...th.map(t=>Math.max(pct(nb(t)),Number(obj(t)||0))));
+  const lignes=th.slice().sort((a,b)=>nb(b)-nb(a)).map(t=>{ const n=nb(t), o=obj(t), e=o===""?null:pct(n)-o;
+    return `<tr><td>${esc(t)}</td><td style="width:40%"><div class="hbar"><i style="width:${100*pct(n)/maxi}%"></i>${o===""?"":`<s style="left:${100*o/maxi}%"></s>`}</div></td><td><b>${n}</b> · ${pct(n)} %</td><td><input type="number" min="0" max="100" data-t="${esc(t)}" value="${o}" style="width:80px" aria-label="Objectif ${esc(t)}"></td><td style="${e!==null&&Math.abs(e)>=4?'color:#8a3b00;font-weight:700':''}">${e===null?"":(e>0?"+":"")+e+" pts"}</td><td>${l.filter(a=>a.Theme===t&&a.Corps).length}</td></tr>`; }).join("");
+  const mois=(t,i)=>l.filter(a=>a.Theme===t&&fromGristDate(a.DateDebut).slice(5,7)===String(i+1).padStart(2,"0")).length;
+  const teinte=n=>["#f3f3f7","#ccd8f7","#95adec","#3f63cc","#1b2f80"][Math.min(4,n)];
+  const arr=Object.keys(COMMUNES).map(k=>({k, n:l.filter(a=>COMMUNE_ARR[a.Commune]===k).length, c:l.filter(a=>COMMUNE_ARR[a.Commune]===k&&a.Corps).length})).sort((a,b)=>b.n-a.n);
+  const parC={}; l.forEach(a=>{ if(COMMUNE_ARR[a.Commune]) parC[a.Commune]=(parC[a.Commune]||0)+1; });
+  const top=Object.entries(parC).sort((a,b)=>b[1]-a[1]);
+  const limite=Date.now()/1000-90*86400;
+  const relance=nomsServices().filter(s=>s!=="Corps préfectoral").map(s=>{ const x=S.actions.filter(a=>a.Service===s); return {s, n:l.filter(a=>a.Service===s).length, d:Math.max(0,...x.map(a=>a.MajLe||0))}; }).filter(x=>!x.n||x.d<limite);
+  const prec=de(String(S.annee-1));
+  const sem=l.filter(a=>Number(fromGristDate(a.DateDebut).slice(5,7))>6).length;
+  m.innerHTML=`<div class="bar"><span class="muted">Réservé à la Préfète, à la directrice de cabinet et au chef du SDCIRE. Actions annulées et reportées exclues.</span><span class="grow"></span><select id="an">${options([S.annee-1,S.annee,S.annee+1].map(String),an)}</select></div>
+  <div class="kpis"><div class="card"><div class="big">${total}</div>actions en ${an}</div><div class="card"><div class="big">${pct(l.filter(a=>a.Corps).length)} %</div>avec le corps préfectoral</div><div class="card"><div class="big">${sem} sur ${total}</div>au second semestre</div></div>
+  <div class="card scroll"><h2>Priorités de la Préfète et programmé, par politique publique</h2><table><tr><th>Thème</th><th>Barre : actions · trait : objectif</th><th>Actions</th><th>Objectif (%)</th><th>Écart</th><th>Avec corps préf.</th></tr>${lignes}</table><p class="muted">Total des objectifs : ${somme} %${somme&&somme!==100?" — il devrait faire 100 %":""}. Ces chiffres comptent les actions, pas leurs retombées dans les médias.</p></div>
+  <div class="card scroll"><h2>Rythme sur l’année</h2><table class="heat"><tr><th>Thème</th>${MOIS.map(x=>`<th>${x}</th>`).join("")}</tr>${th.map(t=>`<tr><td>${esc(t)}</td>${MOIS.map((x,i)=>{const n=mois(t,i); return `<td style="background:${teinte(n)};color:${n>2?'#fff':'#161616'}">${n}</td>`;}).join("")}</tr>`).join("")}</table></div>
+  <div class="card scroll"><h2>Le territoire</h2><table><tr><th>Arrondissement</th><th>Actions</th><th>Avec corps préf.</th></tr>${arr.map(x=>`<tr><td>${x.k}</td><td>${x.n}</td><td>${x.c}</td></tr>`).join("")}</table><p><b>${top.length} communes sur ${TOUTES_COMMUNES.length}</b> ont une action.${top.length?" Les plus visitées : "+top.slice(0,5).map(x=>esc(x[0])+" "+x[1]).join(", ")+".":""}</p></div>
+  <div class="card scroll"><h2>Services à relancer</h2><table><tr><th>Service</th><th>Actions ${an}</th><th>Dernière saisie</th></tr>${relance.map(x=>`<tr><td>${esc(x.s)}</td><td>${x.n}</td><td>${x.d?new Date(x.d*1000).toLocaleDateString('fr-FR'):"jamais"}</td></tr>`).join("")||'<tr><td colspan="3">Aucun.</td></tr>'}</table>${relance.length?'<p><button class="btn sec" id="relance">Copier le message de relance</button></p>':''}</div>
+  ${prec.length?`<div class="card scroll"><h2>D’une année sur l’autre</h2><table><tr><th>Thème</th><th>${S.annee-1}</th><th>${an}</th><th>Évolution</th></tr>${th.map(t=>{const p=Math.round(100*prec.filter(a=>a.Theme===t).length/prec.length), n=pct(nb(t)); return `<tr><td>${esc(t)}</td><td>${p} %</td><td>${n} %</td><td>${n-p>0?"+":""}${n-p} pts</td></tr>`;}).join("")}</table></div>`:""}`;
+  $('#an',m).onchange=e=>{ S.annee=Number(e.target.value); rendre(); };
+  $$('[data-t]',m).forEach(i=>i.onchange=async()=>{
+    const o=S.objectifs.find(x=>x.Annee===S.annee&&x.Theme===i.dataset.t), v=Number(i.value||0);
+    try{ if(o) await modifier(T.objectifs,o.id,{Part:v}); else await ajouter(T.objectifs,{Annee:S.annee,Theme:i.dataset.t,Part:v}); await actualiser(); }catch(e){ toast(e.message,true); } });
+  const r=$('#relance',m); if(r) r.onclick=()=>{ if(copierTexte(`Bonjour,\n\nLe planning interservices des actions de communication de l'État attend vos actions pour ${an}. Merci de les saisir ou de les mettre à jour (date, lieu, objectif attendu), même à titre prévisionnel.\n\nBien cordialement,\nSDCIRE`)) toast("Message copié."); };
+}
+
+/* ================= Paramètres (SDCIRE) ================= */
+function vueParam(m){
+  const sous=[["services","Services et utilisateurs"],["themes","Thèmes"],["sig","Listes SIG"],["droits","Droits d’accès"]];
+  let h=`<div class="sub">${sous.map(([k,x])=>`<button class="btn ${S.param===k?'':'gray'}" data-p="${k}">${x}</button>`).join("")}</div>`;
+  if(S.param==="services"){
+    h+=`<div class="card scroll"><h2>Utilisateurs</h2><table><tr><th>Adresse électronique (celle du compte)</th><th>Nom</th><th>Service</th><th>Profil</th><th>Onglet Équilibre</th><th></th></tr>
+    ${[...S.users,{id:0,Profil:"Service"}].map(u=>`<tr data-u="${u.id}"><td><input type="email" data-c="Email" value="${esc(u.Email)}" placeholder="${u.id?'':'prenom.nom@...'}" style="width:100%"></td><td><input data-c="Nom" value="${esc(u.Nom)}" style="width:100%"></td><td><select data-c="Service">${options(nomsServices(),u.Service,"— choisir —")}</select></td><td><select data-c="Profil">${options(PROFILS,u.Profil)}</select></td><td><input type="checkbox" data-c="Equilibre" ${u.Equilibre?'checked':''} aria-label="Équilibre"></td><td style="white-space:nowrap"><button class="btn small" data-ok>${u.id?"Enregistrer":"Ajouter"}</button> ${u.id&&u.Email!==S.email?'<button class="btn small danger" data-del>Retirer</button>':''}</td></tr>`).join("")}</table>
+    <p class="muted">Inscrire ici ne suffit pas : le propriétaire du document doit aussi inviter chaque adresse comme « Éditeur » (bouton Partager de Grist).</p><button class="btn sec" id="adresses">Copier toutes les adresses</button></div>
+    <div class="card"><h2>Services</h2><p class="checks">${S.services.slice().sort((a,b)=>a.Nom.localeCompare(b.Nom,"fr")).map(s=>`<span class="chip">${esc(s.Nom)} <button class="btn gray small" data-sd="${s.id}" aria-label="Retirer ${esc(s.Nom)}">✕</button></span>`).join("")}</p><input id="nsv" placeholder="Nouveau service"> <button class="btn" id="asv">Ajouter</button></div>`;
+  } else if(S.param==="themes"){
+    h+=`<div class="card grid2"><div class="f"><label for="lt">Thèmes (un par ligne)</label><textarea id="lt" rows="14">${esc(themes().join("\n"))}</textarea></div><div class="f"><label for="lc">Corps préfectoral (un par ligne)</label><textarea id="lc" rows="8">${esc(corps().join("\n"))}</textarea></div><div class="span2"><button class="btn" id="slt">Enregistrer</button></div></div>`;
+  } else if(S.param==="sig"){
+    h+=`<div class="card"><p class="muted">Une valeur par ligne, écrite exactement comme dans le Grist du SIG.</p>${Object.entries(SIG_LISTES).map(([k,x])=>`<div class="f"><label for="sl_${k}">${x}</label><textarea id="sl_${k}" rows="5">${esc(sigListe(k).join("\n"))}</textarea></div>`).join("")}<p><button class="btn" id="ssig">Enregistrer</button></p></div>`;
+  } else {
+    h+=`<div class="card"><h2>Droits d’accès</h2><p id="etat">Vérification…</p><ul><li>Un service modifie et supprime ses seules actions ; il voit toutes les autres et peut s’y associer.</li><li>Le corps préfectoral voit tout et modifie les actions qu’il a créées ou celles de son service.</li><li>La ligne SIG est réservée au SDCIRE, les objectifs aux personnes ayant l’onglet Équilibre.</li><li>Seul le propriétaire du document peut modifier sa structure.</li></ul><button class="btn" id="droits">Appliquer les droits</button><p class="muted">À faire par le propriétaire du document, avant d’inviter les services. Vérifiez ensuite avec « Voir en tant que » (Règles d’accès de Grist).</p></div>`;
+  }
+  m.innerHTML=h;
+  $$('[data-p]',m).forEach(b=>b.onclick=()=>{ S.param=b.dataset.p; rendre(); });
+  const faire=async(fn,msg)=>{ try{ await fn(); await actualiser(); toast(msg); }catch(e){ toast(e.message,true); } };
+  $$('tr[data-u]',m).forEach(tr=>{ const id=Number(tr.dataset.u);
+    $('[data-ok]',tr).onclick=()=>{ const o={}; $$('[data-c]',tr).forEach(e=>o[e.dataset.c]=e.type==="checkbox"?e.checked:e.value.trim()); o.Email=o.Email.toLowerCase();
+      if(!/^\S+@\S+\.\S+$/.test(o.Email)||!o.Service){ toast("Adresse et service sont nécessaires.",true); return; }
+      if(S.users.some(u=>u.id!==id && u.Email===o.Email)){ toast("Cette adresse est déjà inscrite.",true); return; }
+      if(id && S.users.find(u=>u.id===id).Email===S.email && (o.Email!==S.email||o.Profil!=="SDCIRE")){ toast("Vous ne pouvez pas retirer votre propre accès.",true); return; }
+      faire(()=>id?modifier(T.users,id,o):ajouter(T.users,o),"Utilisateur enregistré."); };
+    const d=$('[data-del]',tr); if(d) deuxClics(d,()=>faire(()=>supprimer(T.users,id),"Utilisateur retiré. Retirez-le aussi du partage Grist.")); });
+  $$('[data-sd]',m).forEach(b=>deuxClics(b,()=>faire(()=>supprimer(T.services,Number(b.dataset.sd)),"Service retiré.")));
+  const ad=$('#adresses',m); if(ad) ad.onclick=()=>{ if(copierTexte(S.users.map(u=>u.Email).join(", "))) toast("Adresses copiées."); };
+  const as=$('#asv',m); if(as) as.onclick=()=>{ const n=$('#nsv',m).value.trim(); if(!n) return; if(S.services.some(s=>s.Nom===n)){ toast("Ce service existe.",true); return; } faire(()=>ajouter(T.services,{Nom:n}),"Service ajouté."); };
+  const remplacer=(noms)=>{ const actes=S.listes.filter(r=>noms.some(n=>n[0]===r.Liste)).map(r=>['RemoveRecord',T.listes,r.id]); noms.forEach(([n,v])=>v.forEach(x=>actes.push(['AddRecord',T.listes,null,{Liste:n,Valeur:x}]))); return actes.length?apply(actes):null; };
+  const sl=$('#slt',m); if(sl) sl.onclick=()=>faire(()=>remplacer([["Theme",multi($('#lt',m).value)],["Corps",multi($('#lc',m).value)]]),"Listes enregistrées.");
+  const ss=$('#ssig',m); if(ss) ss.onclick=()=>faire(()=>remplacer(Object.keys(SIG_LISTES).map(k=>["SIG_"+k,multi($('#sl_'+k,m).value)])),"Listes enregistrées.");
+  const et=$('#etat',m); if(et) droitsPoses().then(p=>et.innerHTML=p?'<span class="chip ok">Droits appliqués</span>':'<span class="chip warn">Droits non appliqués : tout invité pourrait tout modifier</span>');
+  const dr=$('#droits',m); if(dr) deuxClics(dr,()=>faire(appliquerDroits,"Droits appliqués."));
+}
+
+/* ================= Démarrage ================= */
+function ecranInstallation(msg){
+  $('#nouvelle').hidden=true; $('nav').innerHTML="";
+  $('main').innerHTML=`<div class="card"><h2>Première mise en route</h2><p>Le document ne contient pas encore les tables du planning. Le propriétaire du document les crée ici.</p>${msg?`<p class="alert">${esc(msg)}</p>`:""}<button class="btn" id="inst">Créer les tables</button></div>`;
+  $('#inst').onclick=async e=>{ e.target.disabled=true; try{ await installer(); S.onglet="param"; S.param="droits"; rendre(); toast("Tables créées. Appliquez maintenant les droits."); }catch(err){ ecranInstallation(err.message); } };
+}
+(async function(){
+  $('#nouvelle').onclick=()=>fiche(null,{DateDebut:toGristDate(aujourdhui())});
+  try{
+    await grist.ready({requiredAccess:'full'});
+    if(!(await tables()).includes(T.connexions)){ ecranInstallation(); return; }
+    await identifier(); await actualiser();
+    setInterval(()=>{ if(!$('.modal-bg') && !document.hidden && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) actualiser(); }, 60000);
+  }catch(e){ $('main').innerHTML=`<div class="card">Connexion à Grist impossible : ${esc(e.message)}. Dans les réglages du widget, donnez l’accès « Accès complet au document ».</div>`; }
+})();
+
+</script>
+</body>
+</html>
